@@ -112,7 +112,8 @@ class PartitaRacchette(tavolo: Tavolo) : Partita(tavolo, Gioco.RACCHETTE) {
                     linea(lato * 6, 0f, -lato * 6, -13f, 6f, g.scritte)
                     linea(lato * 6, 0f, -lato * 6, 13f, 6f, g.scritte)
                 }
-                scritta("Trascina", cx, 114f, 17f, g.scritte)
+                // In due la scritta di chi sta in alto finirebbe sotto la fotocamera: bastano le frecce.
+                if (giocatori == 4 || misure.sopra == 0f) scritta("Trascina", cx, 114f, 17f, g.scritte)
             }
         }
     }

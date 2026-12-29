@@ -1,5 +1,6 @@
 package com.jovaleo.dogroupgame
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
@@ -39,7 +40,9 @@ class GiocoActivity : Activity() {
         super.onPause()
     }
 
-    @Deprecated("Serve solo prima di Android 13, che usa registerOnBackInvokedCallback")
+    /** Serve solo prima di Android 13: dopo c'è la chiamata registrata in onCreate. */
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() = indietro()
 
     private fun indietro() {
