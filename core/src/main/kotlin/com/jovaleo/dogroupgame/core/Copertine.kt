@@ -23,6 +23,9 @@ private val ORLO = Tracciato.da("M21 55A63 42.5 0 0 1 147 55A63 42.5 0 0 1 21 55
 
 private val SALTO = Tracciato.da("M22 77Q36 32 80 30Q112 32 122 71")
 
+private val RIGA = Tracciato.da("M-20 9A26 26 0 0 0 20 9")
+private val LUCE = Tracciato.da("M-14-9A17 17 0 0 1 -4-16")
+
 private val GAGLIARDETTO = Tracciato.da("M56 58H82L69 87z")
 
 private class Giro(val colore: Int, val scuro: Int, vararg punti: Punto) {
@@ -154,6 +157,15 @@ fun Tela.copertina(gioco: Gioco) {
                 rettangolo(-25f, -34f, 50f, 68f, 9f, Colori.BIANCO)
                 simbolo(Simbolo.CUORE, 0f, 0f, 34f, Colori.ARANCIO)
             }
+        }
+        Gioco.BOCCE -> incorniciata(Colori.SABBIA) {
+            for ((x, y, r) in listOf(Triple(44f, 54f, 25f), Triple(124f, 36f, 21f), Triple(90f, 62f, 10f))) cerchio(x + 4, y + 6, r, Colori.SABBIA_SCURA)
+            for ((x, y, g) in listOf(Triple(44f, 54f, Giocatore.TONDO), Triple(124f, 36f, Giocatore.SPIGOLO))) con(x, y, fattore = if (g == Giocatore.TONDO) 1f else 0.84f) {
+                cerchio(0f, 0f, 25f, g.colore)
+                contorno(RIGA, 4f, g.scuro)
+                contorno(LUCE, 4f, g.chiaro)
+            }
+            cerchio(90f, 62f, 10f, Colori.BIANCO)
         }
     }
 }

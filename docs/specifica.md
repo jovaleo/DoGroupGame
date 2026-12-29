@@ -82,7 +82,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Cinque secondi | 2–6 | Si fa partire il tempo, si conta a mente e lo si ferma a cinque secondi esatti. Mentre si conta lo schermo non si muove. Due tentativi a testa, e vale il più vicino | Fatto |
 | Ludo | 2–4 | Si tira il dado e si portano a casa le quattro pedine | Da fare, con [bozza](bozze/ludo.png) |
 | Coppie | 2–6 | Ventiquattro carte coperte, due per simbolo. Se ne scoprono due per volta: chi trova una coppia la prende e gioca ancora. Vince chi ne prende di più | Fatto |
-| Bocce | 2–6 | Si lancia con il dito; vince chi va più vicino al pallino | Da fare |
+| Bocce | 2–6 | Si lancia la boccia con il dito, tanto più lontano quanto più svelto. Prima tirano tutti una volta, poi sempre chi è più lontano dal pallino; vince la boccia più vicina. Quattro bocce a testa in due, tre in tre o quattro, due in cinque o sei | Fatto |
 | Impostore | 3–6 | Tutti leggono la parola segreta tranne uno; ognuno dà un indizio a voce e si vota chi è | Da fare, con [bozza](bozze/impostore.png) |
 | Dadi bugiardi | 2–6 | Ognuno guarda i suoi dadi di nascosto; si dichiara sempre di più finché qualcuno non ci crede | Da fare |
 

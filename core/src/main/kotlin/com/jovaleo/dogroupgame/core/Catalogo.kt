@@ -1,5 +1,6 @@
 package com.jovaleo.dogroupgame.core
 
+import com.jovaleo.dogroupgame.core.giochi.PartitaBocce
 import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaCinque
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
@@ -93,6 +94,10 @@ enum class Gioco(
     COPPIE(
         "Coppie", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
         "Scopri due carte per volta. Chi trova una coppia gioca ancora.", ::PartitaCoppie,
+    ),
+    BOCCE(
+        "Bocce", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
+        "Lancia con il dito. Vince chi va più vicino al pallino.", ::PartitaBocce,
     );
 
     val quanti: String

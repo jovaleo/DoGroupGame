@@ -1,6 +1,7 @@
 package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.CalcoloLampo
+import com.jovaleo.dogroupgame.core.giochi.Bocce
 import com.jovaleo.dogroupgame.core.giochi.CinqueSecondi
 import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
 import com.jovaleo.dogroupgame.core.giochi.Coppie
@@ -1105,6 +1106,87 @@ class CoppieTest {
             }
         }
         assertEquals(listOf(0, Coppie.QUANTE), listOf(gara.punti(0), gara.punti(1)))
+    }
+}
+
+class BocceTest {
+    private fun Bocce.ferma() {
+        repeat(4000) { if (inMoto) avanza(ISTANTE) }
+        assertFalse("le bocce non si fermano più", inMoto)
+    }
+
+    private fun Bocce.tira(x: Float, dx: Float, dy: Float) {
+        assertTrue(lancia(x, dx, dy))
+        ferma()
+    }
+
+    /** Un campo con il pallino lontano da questa colonna, per tirare senza urtarlo. */
+    private fun campoLibero(x: Float, ordine: List<Int> = listOf(0, 1)) =
+        (0..200).map { Bocce(ordine.size, ordine, Random(it)) }.first { abs(it.pallino.x - x) > 60 }
+
+    @Test
+    fun `la boccia va lontano quanto è svelto il dito`() {
+        for (svelto in listOf(500f, 1000f, 2000f)) {
+            val gara = campoLibero(60f)
+            gara.tira(60f, 0f, -svelto)
+            assertEquals(Bocce.LINEA - svelto * Bocce.PORTATA, gara.tirate.single().y, 3f)
+            assertEquals(60f, gara.tirate.single().x, 0.01f)
+        }
+    }
+
+    @Test
+    fun `un dito troppo lento o che torna indietro non tira`() {
+        val gara = campoLibero(60f)
+        assertFalse(gara.lancia(60f, 0f, -100f))
+        assertFalse(gara.lancia(60f, 0f, 2000f))
+        assertFalse(gara.lancia(60f, 2000f, 0f))
+        assertTrue(gara.tirate.isEmpty())
+        assertTrue(gara.lancia(60f, 0f, -1000f))
+        assertFalse("mentre una boccia rotola non se ne tira un'altra", gara.lancia(60f, 0f, -1000f))
+    }
+
+    @Test
+    fun `prima tirano tutti, poi sempre chi è più lontano`() {
+        val gara = Bocce(3, listOf(2, 0, 1), Random(4))
+        val primi = List(3) {
+            val chi = gara.turno!!
+            gara.tira(60f + it * 100, 0f, -800f - it * 200)
+            chi
+        }
+        assertEquals(listOf(2, 0, 1), primi)
+        while (!gara.finita) {
+            val chi = gara.turno!!
+            val possono = (0 until 3).filter { gara.restano(it) > 0 }
+            assertEquals(possono.maxOf { gara.distanza(gara.migliore(it)!!) }, gara.distanza(gara.migliore(chi)!!))
+            gara.tira(80f + gara.tirate.size * 25, 0f, -1200f)
+        }
+        assertEquals(List(3) { gara.aTesta }, List(3) { chi -> gara.tirate.count { it.chi == chi } })
+        assertFalse(gara.lancia(60f, 0f, -1000f))
+    }
+
+    @Test
+    fun `una boccia che urta il pallino lo sposta`() {
+        val gara = Bocce(2, listOf(0, 1), Random(1))
+        val prima = gara.pallino.y
+        gara.tira(gara.pallino.x, 0f, -(Bocce.LINEA - prima + 60) / Bocce.PORTATA)
+        assertTrue(gara.pallino.y < prima - 10)
+        assertEquals(-gara.distanza(gara.tirate.single()).toFloat(), gara.risultati[0], 0f)
+        assertTrue(gara.risultati[1] < gara.risultati[0])
+    }
+
+    @Test
+    fun `le bocce restano nel campo e non stanno una sull'altra`() {
+        for (seme in 0 until 200) {
+            val caso = Random(seme)
+            val n = 2 + seme % 5
+            val gara = Bocce(n, List(n) { it }.shuffled(caso), caso)
+            while (!gara.finita) gara.tira(caso.nextFloat() * Bocce.LARGO, (caso.nextFloat() - 0.5f) * 3000, -500 - caso.nextFloat() * 6000)
+            val tutte = gara.tirate + gara.pallino
+            for (b in tutte) {
+                assertTrue(b.x in b.raggio - 0.5f..Bocce.LARGO - b.raggio + 0.5f && b.y in b.raggio - 0.5f..Bocce.LUNGO - b.raggio + 0.5f)
+                for (c in tutte) if (c !== b) assertTrue(hypot(b.x - c.x, b.y - c.y) > b.raggio + c.raggio - 1.5f)
+            }
+        }
     }
 }
 

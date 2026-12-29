@@ -30,6 +30,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Cinque secondi | 2–6 | Ferma il tempo a cinque secondi esatti, contando a mente. Vale il migliore di due tentativi. |
 | Quadratini | 2–6 | Una linea per volta: chi chiude un quadrato lo prende e gioca ancora. |
 | Coppie | 2–6 | Scopri due carte per volta e cerca quelle uguali. Chi trova una coppia gioca ancora. |
+| Bocce | 2–6 | Lancia la boccia con il dito e avvicinati al pallino. Tira sempre chi è più lontano. |
 
 Altri quindici sono in programma: sono tutti nella [specifica](docs/specifica.md).
 

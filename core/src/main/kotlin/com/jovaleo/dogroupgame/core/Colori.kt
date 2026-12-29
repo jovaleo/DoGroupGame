@@ -35,6 +35,10 @@ object Colori {
     val VIOLA_CHIARO = 0xFFE3D8FF.toInt()
     val VIOLA_SCURO = 0xFF6A3FCB.toInt()
 
+    /** Il campo da bocce. */
+    val SABBIA = 0xFFE9CB8B.toInt()
+    val SABBIA_SCURA = 0xFFCAA354.toInt()
+
     /** Lo stesso colore, più o meno trasparente: [quanto] va da 0 a 1. */
     fun velato(colore: Int, quanto: Float): Int =
         (colore and 0x00FFFFFF) or ((quanto.coerceIn(0f, 1f) * 255).toInt() shl 24)

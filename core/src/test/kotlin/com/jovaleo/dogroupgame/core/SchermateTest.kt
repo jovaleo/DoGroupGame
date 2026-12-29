@@ -324,6 +324,17 @@ class DitaACasoTest {
         }
         // Più in basso c'è il pulsante per annullare: a caso si disferebbe più di quanto si fa.
         Gioco.QUADRATINI -> tocca(caso.nextFloat() * misure.l, caso.nextFloat() * (misure.a - misure.sotto - 90))
+        Gioco.BOCCE -> {
+            val x = caso.nextFloat() * misure.l
+            val y = misure.a - misure.sotto - 100
+            giu(0, x, y)
+            repeat(5) {
+                avanza(ISTANTE)
+                muovi(0, x, y - (it + 1) * caso.nextFloat() * 60)
+            }
+            su(0, x, y - caso.nextFloat() * 300)
+            passa(0.5f)
+        }
         else -> if (gioco.modo == Modo.A_TURNO) toccoACaso(caso) else mossaACaso(caso)
     }
 

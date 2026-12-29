@@ -1465,6 +1465,152 @@ class Coppie(val giocatori: Int, primo: Int, caso: Random) {
     }
 }
 
+/**
+ * Bocce: si lancia dal basso del campo verso il pallino. Prima tirano tutti una volta, poi tira
+ * sempre chi è più lontano, finché ha bocce. Vince chi ne ha una più vicina delle altre.
+ */
+class Bocce(val giocatori: Int, private val ordine: List<Int>, caso: Random) {
+    /** Una boccia ferma o in movimento. Il pallino non è di nessuno. */
+    class Boccia internal constructor(val chi: Int?, var x: Float, var y: Float, val raggio: Float, internal val massa: Float) {
+        internal var vx = 0f
+        internal var vy = 0f
+        internal val ferma get() = vx == 0f && vy == 0f
+    }
+
+    enum class Evento { URTO, FERME }
+
+    val pallino = Boccia(null, LARGO * (0.2f + 0.6f * caso.nextFloat()), LUNGO * (0.18f + 0.3f * caso.nextFloat()), PALLINO, 0.35f)
+    val tirate = mutableListOf<Boccia>()
+    private val tutte get() = tirate + pallino
+
+    /** Quante bocce ha ognuno: meno se si è in tanti, così la partita dura uguale. */
+    val aTesta = when (giocatori) {
+        2 -> 4
+        in 3..4 -> 3
+        else -> 2
+    }
+
+    /** A chi tocca, o niente quando le bocce sono finite. */
+    var turno: Int? = ordine.first()
+        private set
+    var inMoto = false
+        private set
+    val finita get() = turno == null && !inMoto
+
+    fun restano(chi: Int) = aTesta - tirate.count { it.chi == chi }
+
+    /** Quanto manca a una boccia per toccare il pallino, in centimetri: sul campo un'unità ne vale uno. */
+    fun distanza(b: Boccia) = max(0, (hypot(b.x - pallino.x, b.y - pallino.y) - b.raggio - pallino.raggio).roundToInt())
+
+    /** La boccia più vicina di ognuno. */
+    fun migliore(chi: Int) = tirate.filter { it.chi == chi }.minByOrNull { distanza(it) }
+
+    val risultati get() = List(giocatori) { chi -> -(migliore(chi)?.let { distanza(it) } ?: Int.MAX_VALUE).toFloat() }
+
+    /**
+     * Lancia dalla linea, con la velocità che aveva il dito. Una boccia va tanto più lontano quanto
+     * più svelto è il dito, in proporzione: così la forza si impara presto. Falso se era troppo piano.
+     */
+    fun lancia(x: Float, dx: Float, dy: Float): Boolean {
+        val chi = turno ?: return false
+        val forza = hypot(dx, dy)
+        if (inMoto || forza * PORTATA < MINIMO || dy > -forza * 0.25f) return false
+        val velocita = sqrt(2 * ATTRITO * min(forza * PORTATA, MASSIMO))
+        tirate += Boccia(chi, x.coerceIn(BOCCIA, LARGO - BOCCIA), LINEA, BOCCIA, 1f).apply {
+            vx = dx / forza * velocita
+            vy = dy / forza * velocita
+        }
+        inMoto = true
+        return true
+    }
+
+    fun avanza(secondi: Float): Evento? {
+        if (!inMoto) return null
+        var urto = false
+        val passi = ceil(secondi / PASSO).toInt()
+        repeat(passi) { urto = passo(secondi / passi) || urto }
+        if (tutte.any { !it.ferma }) return if (urto) Evento.URTO else null
+        inMoto = false
+        turno = prossimo()
+        return Evento.FERME
+    }
+
+    /** Finché qualcuno non ha ancora tirato si segue l'ordine, poi tocca a chi è più lontano. */
+    private fun prossimo(): Int? {
+        val possono = ordine.filter { restano(it) > 0 }
+        return possono.firstOrNull { restano(it) == aTesta } ?: possono.maxByOrNull { distanza(migliore(it)!!) }
+    }
+
+    private fun passo(dt: Float): Boolean {
+        for (b in tutte) {
+            val v = hypot(b.vx, b.vy)
+            val dopo = max(0f, v - ATTRITO * dt)
+            if (v > 0) {
+                b.vx *= dopo / v
+                b.vy *= dopo / v
+            }
+            b.x += b.vx * dt
+            b.y += b.vy * dt
+            if (b.x < b.raggio || b.x > LARGO - b.raggio) {
+                b.vx = abs(b.vx) * SPONDA * if (b.x < b.raggio) 1 else -1
+                b.x = b.x.coerceIn(b.raggio, LARGO - b.raggio)
+            }
+            if (b.y < b.raggio || b.y > LUNGO - b.raggio) {
+                b.vy = abs(b.vy) * SPONDA * if (b.y < b.raggio) 1 else -1
+                b.y = b.y.coerceIn(b.raggio, LUNGO - b.raggio)
+            }
+        }
+        var urto = false
+        val tutte = tutte
+        for (i in tutte.indices) for (j in 0 until i) urto = urtano(tutte[i], tutte[j]) || urto
+        return urto
+    }
+
+    /** Due bocce che si toccano si separano e si scambiano la spinta. Il pallino pesa meno e va più lontano. */
+    private fun urtano(a: Boccia, b: Boccia): Boolean {
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        val distanza = hypot(dx, dy)
+        val manca = a.raggio + b.raggio - distanza
+        if (manca <= 0) return false
+        val nx = if (distanza > 0.01f) dx / distanza else 0f
+        val ny = if (distanza > 0.01f) dy / distanza else 1f
+        val totale = a.massa + b.massa
+        a.x -= nx * manca * b.massa / totale
+        a.y -= ny * manca * b.massa / totale
+        b.x += nx * manca * a.massa / totale
+        b.y += ny * manca * a.massa / totale
+        val contro = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
+        if (contro >= 0) return false
+        val spinta = (1 + RIMBALZO) * contro / totale
+        a.vx += spinta * b.massa * nx
+        a.vy += spinta * b.massa * ny
+        b.vx -= spinta * a.massa * nx
+        b.vy -= spinta * a.massa * ny
+        return contro < -20
+    }
+
+    companion object {
+        /** Il campo, sempre delle stesse misure: chi disegna lo ingrandisce quanto serve. */
+        const val LARGO = 350f
+        const val LUNGO = 500f
+        const val BOCCIA = 16f
+        const val PALLINO = 9f
+
+        /** Da dove si tira. */
+        const val LINEA = LUNGO - 34
+
+        /** Quanta strada fa una boccia per ogni unità al secondo del dito, e quanta almeno e al massimo. */
+        const val PORTATA = 0.2f
+        const val MINIMO = 50f
+        const val MASSIMO = 800f
+        const val ATTRITO = 230f
+        const val RIMBALZO = 0.8f
+        const val SPONDA = 0.5f
+        const val PASSO = 0.004f
+    }
+}
+
 /** Quadratini: una linea per volta, e chi chiude un quadrato lo prende e gioca ancora. */
 class Quadratini(val giocatori: Int, primo: Int, val lato: Int = 5) {
     /** Una linea tra due punti vicini, che parte dal punto in [riga] e [colonna]. */
