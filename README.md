@@ -29,6 +29,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Hockey | 2 o 4 | Trascina il dito e spingi il disco nella porta avversaria. Vince chi arriva a 5. In quattro si gioca a coppie. |
 | Cinque secondi | 2–6 | Ferma il tempo a cinque secondi esatti, contando a mente. Vale il migliore di due tentativi. |
 | Quadratini | 2–6 | Una linea per volta: chi chiude un quadrato lo prende e gioca ancora. |
+| Ludo | 2–4 | Tira il dado e porta a casa le pedine. Se arrivi su quella di un altro, torna alla base. |
 | Coppie | 2–6 | Scopri due carte per volta e cerca quelle uguali. Chi trova una coppia gioca ancora. |
 | Bocce | 2–6 | Lancia la boccia con il dito e avvicinati al pallino. Tira sempre chi è più lontano. |
 | Impostore | 3–6 | Tutti leggono la parola segreta, tranne uno. Un indizio a testa, a voce, e poi si vota. |

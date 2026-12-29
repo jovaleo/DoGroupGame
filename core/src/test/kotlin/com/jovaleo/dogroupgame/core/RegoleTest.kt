@@ -12,6 +12,7 @@ import com.jovaleo.dogroupgame.core.giochi.Fune
 import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
 import com.jovaleo.dogroupgame.core.giochi.Hockey
 import com.jovaleo.dogroupgame.core.giochi.Impostore
+import com.jovaleo.dogroupgame.core.giochi.Ludo
 import com.jovaleo.dogroupgame.core.giochi.PAROLE
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
@@ -1333,6 +1334,122 @@ class ImpostoreTest {
         assertEquals(12, argomenti.size)
         assertTrue(argomenti.values.all { it.size == 12 })
         assertEquals("un simbolo per argomento", 12, argomenti.keys.map { it.simbolo }.distinct().size)
+    }
+}
+
+class LudoTest {
+    /** Un caso che fa uscire questi numeri dal dado, uno dopo l'altro. */
+    private class Truccato(private val numeri: List<Int>) : Random() {
+        private var quale = 0
+        override fun nextBits(bitCount: Int) = 0
+        override fun nextInt(until: Int) = 0
+        override fun nextInt(from: Int, until: Int) = numeri[quale++ % numeri.size]
+    }
+
+    /** In due, comincia Tondo, e il dado fa questi numeri. */
+    private fun gara(vararg numeri: Int) = Ludo(2, Truccato(numeri.toList()))
+
+    private fun Ludo.tiraEMuovi(numero: Int = 0): List<Ludo.Pedina>? {
+        tira()
+        return muovi(pedine.first { it.chi == turno && it.numero == numero })
+    }
+
+    @Test
+    fun `una pedina è già fuori, le altre escono con il 6, che fa tirare di nuovo`() {
+        val gara = gara(3, 5, 6, 2)
+        assertEquals(listOf(0, -1, -1, -1), gara.pedine.filter { it.chi == 0 }.map { it.passo })
+        gara.tira()
+        assertEquals("con il 3 si muove solo quella fuori", listOf(0), gara.mosse.map { it.numero })
+        assertEquals(null, gara.muovi(gara.pedine[1]))
+        gara.muovi(gara.pedine[0])
+        assertEquals(3, gara.pedine[0].passo)
+        assertEquals(1, gara.turno)
+        gara.tiraEMuovi()
+        assertEquals(0, gara.turno)
+        gara.tira()
+        assertEquals("con il 6 si muovono tutte", 4, gara.mosse.size)
+        gara.muovi(gara.pedine[2])
+        assertEquals(0, gara.pedine[2].passo)
+        assertEquals("tocca ancora a lui", 0, gara.turno)
+        gara.tiraEMuovi(2)
+        assertEquals(1, gara.turno)
+    }
+
+    @Test
+    fun `chi arriva su un altro lo rimanda alla base, ma non sui suoi`() {
+        // Tondo parte 26 caselle dietro a Spigolo, e lo raggiunge dopo che lui si è mosso di uno.
+        val gara = gara(6, 6, 6, 6, 1, 1, 2, 1)
+        repeat(4) { assertEquals(emptyList<Ludo.Pedina>(), gara.tiraEMuovi()) }
+        gara.tiraEMuovi()
+        assertEquals(25, gara.pedine[0].passo)
+        gara.tiraEMuovi()
+        assertEquals(gara.casella(0, 27), gara.casella(1, 1))
+        val mangiate = gara.tiraEMuovi()!!
+        assertEquals(listOf(1), mangiate.map { it.chi })
+        assertEquals(Ludo.BASE, mangiate.single().passo)
+        assertEquals("in base, e con l'1 non si esce", emptyList<Ludo.Pedina>(), gara.run { tira(); mosse })
+        gara.passa()
+        assertEquals(0, gara.turno)
+    }
+
+    @Test
+    fun `ognuno fa lo stesso giro da un angolo suo`() {
+        for (n in 2..4) {
+            val gara = Ludo(n, Random(n))
+            assertEquals("un angolo a testa", n, gara.angoli.distinct().size)
+            for (chi in 0 until n) {
+                val giro = (0..Ludo.GIRO).map { gara.casella(chi, it) }
+                assertEquals(gara.angoli[chi] * Ludo.LATO, giro.first())
+                assertEquals(Ludo.GIRO + 1, giro.distinct().size)
+                assertTrue(giro.zipWithNext().all { (prima, dopo) -> dopo == (prima + 1) % (4 * Ludo.LATO) })
+            }
+        }
+        assertEquals("in due si sta di fronte", 2, Ludo(2, Random(1)).angoli.let { abs(it[0] - it[1]) })
+    }
+
+    @Test
+    fun `in tre il posto vicino all'angolo vuoto si sorteggia`() {
+        val volte = IntArray(3)
+        repeat(6000) { seme ->
+            val angoli = Ludo(3, Random(seme)).angoli
+            val vuoto = (0..3).first { it !in angoli }
+            volte[angoli.indexOf((vuoto + 1) % 4)]++
+        }
+        assertTrue("${volte.toList()}", volte.all { it in 1850..2150 })
+    }
+
+    @Test
+    fun `si gioca in senso orario, e vince chi arriva per primo a casa`() {
+        for (n in 2..4) for (seme in 0 until 40) {
+            val caso = Random(seme)
+            val gara = Ludo(n, caso)
+            var mosse = 0
+            while (gara.vince == null && mosse++ < 20_000) {
+                val chi = gara.turno
+                val numero = gara.tira()
+                assertEquals("finché non si muove il numero resta quello", numero, gara.tira())
+                if (gara.mosse.isEmpty()) gara.passa() else gara.muovi(gara.mosse.random(caso))
+                if (gara.vince != null) break
+                val prossimo = if (numero == 6) chi else (1..3).map { (gara.angoli[chi] + it) % 4 }.first { it in gara.angoli }.let(gara.angoli::indexOf)
+                assertEquals(prossimo, gara.turno)
+            }
+            val vince = gara.vince!!
+            assertEquals(if (n == 2) 4 else 2, gara.aCasa(vince))
+            assertEquals("chi vince ha il risultato più alto, da solo", listOf(vince), gara.risultati.indices.filter { gara.risultati[it] == gara.risultati.max() })
+        }
+    }
+
+    @Test
+    fun `per entrare in casa non serve il numero esatto`() {
+        val gara = gara(6)
+        // Con sempre 6 gioca sempre Tondo: nove passi da 6 fanno 54, e il decimo arriva a casa.
+        repeat(9) { gara.tiraEMuovi() }
+        assertEquals(54, gara.pedine[0].passo)
+        gara.tiraEMuovi()
+        assertEquals(Ludo.CASA, gara.pedine[0].passo)
+        assertEquals(1, gara.aCasa(0))
+        gara.tira()
+        assertEquals("quella a casa non si muove più", listOf(1, 2, 3), gara.mosse.map { it.numero })
     }
 }
 

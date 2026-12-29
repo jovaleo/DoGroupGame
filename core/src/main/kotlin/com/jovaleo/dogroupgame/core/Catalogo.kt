@@ -9,6 +9,7 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaDadi
 import com.jovaleo.dogroupgame.core.giochi.PartitaFune
 import com.jovaleo.dogroupgame.core.giochi.PartitaHockey
 import com.jovaleo.dogroupgame.core.giochi.PartitaImpostore
+import com.jovaleo.dogroupgame.core.giochi.PartitaLudo
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
@@ -92,6 +93,10 @@ enum class Gioco(
     QUADRATINI(
         "Quadratini", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
         "Traccia una linea per volta. Chi chiude un quadrato gioca ancora.", ::PartitaQuadratini,
+    ),
+    LUDO(
+        "Ludo", setOf(2, 3, 4), Modo.A_TURNO,
+        "Tira il dado e porta a casa le pedine. Con il 6 tiri di nuovo.", ::PartitaLudo,
     ),
     COPPIE(
         "Coppie", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,

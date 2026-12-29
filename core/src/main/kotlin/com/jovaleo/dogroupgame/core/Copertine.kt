@@ -29,6 +29,12 @@ private val LUCE = Tracciato.da("M-14-9A17 17 0 0 1 -4-16")
 private val BICCHIERE = Tracciato.da("M-32-33H32L24 34H-24z")
 private val FASCIA = Tracciato.da("M-30.8-23H30.8L29.4-11H-29.4z")
 
+private val STRADA_CHIARA = 0xFFECE8F4.toInt()
+private val STRADA_SCURA = 0xFFB3AEC5.toInt()
+private val PUNTI_DEL_LUDO = listOf(
+    75 to 10, 93 to 10, 75 to 26, 93 to 78, 75 to 94, 93 to 94, 14 to 44, 32 to 44, 50 to 44, 14 to 60, 155 to 44, 119 to 60, 137 to 60,
+).map { (x, y) -> Punto(x.toFloat(), y.toFloat()) }
+
 private val GAGLIARDETTO = Tracciato.da("M56 58H82L69 87z")
 
 private class Giro(val colore: Int, val scuro: Int, vararg punti: Punto) {
@@ -153,6 +159,13 @@ fun Tela.copertina(gioco: Gioco) {
             for ((r, c) in listOf(0 to 0, 0 to 1, 0 to 2, 1 to 1, 1 to 2, 1 to 3, 2 to 2)) linea(x(c), y(r), x(c + 1), y(r), 5f, ink)
             for ((r, c) in listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3, 1 to 1, 1 to 2, 1 to 3)) linea(x(c), y(r), x(c), y(r + 1), 5f, ink)
             for (r in 0..2) for (c in 0..4) cerchio(x(c), y(r), 5f, ink)
+        }
+        Gioco.LUDO -> incorniciata(STRADA_CHIARA) {
+            for ((x, y) in PUNTI_DEL_LUDO) cerchio(x, y, 6f, STRADA_SCURA)
+            for ((i, colore) in listOf(Colori.BLU, Colori.ARANCIO, Colori.GIALLO, Colori.VERDE).withIndex()) {
+                rettangolo(if (i % 2 == 0) -1f else 103f, if (i < 2) -1f else 69f, 67f, 36f, 0f, colore)
+            }
+            dado(5, 84.5f, 52f, 35f, ink, Colori.BIANCO)
         }
         Gioco.COPPIE -> incorniciata(Colori.VERDE) {
             for ((x, gradi) in listOf(50f to -8f, 119f to 8f)) con(x, 50f, gradi) {

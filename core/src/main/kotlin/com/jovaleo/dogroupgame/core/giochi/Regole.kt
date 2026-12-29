@@ -1612,6 +1612,107 @@ class Bocce(val giocatori: Int, private val ordine: List<Int>, caso: Random) {
 }
 
 /**
+ * Ludo: con il dado si portano le pedine dalla base a casa, facendo il giro del percorso in senso
+ * orario. Si esce con il 6, che fa anche tirare di nuovo. Chi arriva su una pedina di un altro la
+ * rimanda alla base. Vince chi porta a casa per primo le pedine che servono.
+ */
+class Ludo(val giocatori: Int, private val caso: Random) {
+    /** Una pedina. [passo] è quanta strada ha fatto da quando è uscita. */
+    class Pedina internal constructor(val chi: Int, val numero: Int, passo: Int) {
+        var passo = passo
+            internal set
+    }
+
+    /**
+     * L'angolo di ognuno, in senso orario da quello in alto a sinistra. In due sono opposti; in tre
+     * chi ha accanto l'angolo vuoto lo decide il caso, perché i posti non sono tutti uguali.
+     */
+    val angoli: List<Int> = when (giocatori) {
+        2 -> listOf(0, 2)
+        3 -> {
+            val vuoto = caso.nextInt(4)
+            val primo = caso.nextInt(3)
+            List(3) { (vuoto + 1 + (it + primo) % 3) % 4 }
+        }
+        else -> listOf(0, 1, 3, 2)
+    }
+
+    /** Quante pedine bisogna portare a casa. In tanti ne bastano meno, o la partita durerebbe il doppio. */
+    val traguardo = if (giocatori == 2) PEDINE else 2
+
+    /** Si gioca in senso orario, come si muovono le pedine. */
+    private val ordine = List(giocatori) { it }.sortedBy { angoli[it] }
+
+    /** Una pedina a testa è già uscita, così si comincia subito a muovere. */
+    val pedine = List(giocatori * PEDINE) { Pedina(it / PEDINE, it % PEDINE, if (it % PEDINE == 0) 0 else BASE) }
+    var turno = caso.nextInt(giocatori)
+        private set
+
+    /** Quello che ha fatto il dado, finché non si muove. */
+    var dado: Int? = null
+        private set
+
+    fun aCasa(chi: Int) = pedine.count { it.chi == chi && it.passo == CASA }
+    val vince get() = (0 until giocatori).firstOrNull { aCasa(it) >= traguardo }
+
+    fun tira(): Int {
+        dado?.let { return it }
+        return caso.nextInt(1, 7).also { dado = it }
+    }
+
+    /** Dove arriva una pedina con il dado di adesso, o niente se non si può muovere. */
+    fun arrivo(p: Pedina): Int? {
+        val dado = dado ?: return null
+        return when {
+            p.chi != turno || p.passo == CASA -> null
+            p.passo == BASE -> if (dado == 6) 0 else null
+            // Per entrare in casa non serve il numero esatto.
+            else -> min(p.passo + dado, CASA)
+        }
+    }
+
+    val mosse get() = pedine.filter { arrivo(it) != null }
+
+    /** Muove una pedina e restituisce quelle rimandate alla base. Niente, se non si può. */
+    fun muovi(p: Pedina): List<Pedina>? {
+        val dove = arrivo(p) ?: return null
+        val mangiate = if (dove > GIRO) emptyList() else pedine.filter {
+            it.chi != turno && it.passo in 0..GIRO && casella(it.chi, it.passo) == casella(turno, dove)
+        }
+        p.passo = dove
+        for (m in mangiate) m.passo = BASE
+        prossimo()
+        return mangiate
+    }
+
+    /** Se nessuna pedina si può muovere, tocca al prossimo. */
+    fun passa() {
+        if (dado != null && mosse.isEmpty()) prossimo()
+    }
+
+    private fun prossimo() {
+        if (dado != 6 && vince == null) turno = ordine[(ordine.indexOf(turno) + 1) % giocatori]
+        dado = null
+    }
+
+    /** Il numero della casella del percorso comune, contate dalla partenza dell'angolo in alto a sinistra. */
+    fun casella(chi: Int, passo: Int) = (angoli[chi] * LATO + passo) % (4 * LATO)
+
+    /** Prima chi ha più pedine a casa, poi chi ha fatto più strada. */
+    val risultati get() = List(giocatori) { chi -> aCasa(chi) * 1000f + pedine.filter { it.chi == chi }.sumOf { it.passo + 1 } }
+
+    companion object {
+        const val PEDINE = 4
+        const val BASE = -1
+
+        /** Quante caselle ci sono tra una partenza e l'altra, e l'ultima del percorso comune prima di girare verso casa. */
+        const val LATO = 13
+        const val GIRO = 50
+        const val CASA = 56
+    }
+}
+
+/**
  * Impostore: uno per volta tutti leggono la parola segreta, tranne uno che sa solo di che cosa si
  * parla. Poi ognuno dà un indizio a voce e si vota chi è. L'impostore vince se si accusa un altro,
  * oppure se, scoperto, indovina la parola.

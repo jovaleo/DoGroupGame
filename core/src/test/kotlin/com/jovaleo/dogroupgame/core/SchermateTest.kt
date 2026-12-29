@@ -381,6 +381,11 @@ class DitaACasoTest {
         }
         // Più in basso c'è il pulsante per annullare: a caso si disferebbe più di quanto si fa.
         Gioco.QUADRATINI -> tocca(caso.nextFloat() * misure.l, caso.nextFloat() * (misure.a - misure.sotto - 90))
+        // Si tira il dado, poi si tocca il percorso finché non si trova una pedina.
+        Gioco.LUDO -> {
+            if (legge("Tira!") != null) toccaScritta("Tira!") else tocca(caso.nextFloat() * misure.l, misure.a * (0.2f + 0.8f * caso.nextFloat()))
+            passa(0.3f)
+        }
         Gioco.BOCCE -> {
             val x = caso.nextFloat() * misure.l
             val y = misure.a - misure.sotto - 100

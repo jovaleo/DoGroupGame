@@ -22,7 +22,7 @@ private val PUNTINI = (0..6).map { faccia ->
 /** La faccia di un dado. */
 fun Tela.dado(faccia: Int, cx: Float, cy: Float, lato: Float, fondo: Int, puntini: Int, gradi: Float = 0f) = con(cx, cy, gradi, lato / 100) {
     rettangolo(-50f, -50f, 100f, 100f, 24f, fondo)
-    for (p in PUNTINI[faccia]) cerchio(p.x * 27, p.y * 27, 9.5f, puntini)
+    for (p in PUNTINI[faccia]) cerchio(p.x * 25, p.y * 25, 9.5f, puntini)
 }
 
 /** I punti di chi gioca: un pallino per ognuno di quelli che servono a vincere, pieno se è già preso. */

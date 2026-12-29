@@ -80,7 +80,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | --- | --- | --- | --- |
 | Quadratini | 2–6 | Una linea per volta; chi chiude un quadrato lo prende e gioca ancora | Fatto |
 | Cinque secondi | 2–6 | Si fa partire il tempo, si conta a mente e lo si ferma a cinque secondi esatti. Mentre si conta lo schermo non si muove. Due tentativi a testa, e vale il più vicino | Fatto |
-| Ludo | 2–4 | Si tira il dado e si portano a casa le quattro pedine | Da fare, con [bozza](bozze/ludo.png) |
+| Ludo | 2–4 | Si tira il dado e si portano le pedine a casa in senso orario. Con il 6 si esce e si tira di nuovo; chi arriva su una pedina di un altro la rimanda alla base. Una pedina a testa parte già fuori. In due si portano a casa tutte e quattro, in tre o quattro ne bastano due: così dura una decina di minuti | Fatto, dalla [bozza](bozze/ludo.png) |
 | Coppie | 2–6 | Ventiquattro carte coperte, due per simbolo. Se ne scoprono due per volta: chi trova una coppia la prende e gioca ancora. Vince chi ne prende di più | Fatto |
 | Bocce | 2–6 | Si lancia la boccia con il dito, tanto più lontano quanto più svelto. Prima tirano tutti una volta, poi sempre chi è più lontano dal pallino; vince la boccia più vicina. Quattro bocce a testa in due, tre in tre o quattro, due in cinque o sei | Fatto |
 | Impostore | 3–6 | Uno per volta si legge la parola segreta, tranne uno che sa solo di che cosa si parla. Ognuno dà un indizio a voce, poi si vota. L'impostore vince se si accusa un altro o se, scoperto, indovina la parola | Fatto, dalla [bozza](bozze/impostore.png) |
