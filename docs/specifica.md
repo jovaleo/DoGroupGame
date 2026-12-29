@@ -72,7 +72,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto tra i suoi quattro; vince chi arriva a 5 | Fatto |
 | Colore giusto | 2–4 | Una parola come «blu» scritta in un altro colore: si tocca il colore, non la parola; vince chi arriva a 5 | Fatto |
 | Scie | 2–4 | Ognuno guida una linea che non si ferma, con due pulsanti per girare. Chi tocca una scia o il bordo è fuori, e chi resta vince il giro; se gli ultimi escono insieme si rifà. In tre si parte a turno da ogni posto. Vince chi arriva a 3 giri | Fatto |
-| Hockey | 2 o 4 | Si spinge il disco nella porta avversaria con il dito | Da fare |
+| Hockey | 2 o 4 | Con il dito si muove una mazza nella propria metà e si spinge il disco nella porta avversaria. Vince chi arriva a 5. In quattro si gioca a coppie, ognuno nel suo quarto di campo | Fatto |
 
 ### A turno
 

@@ -66,22 +66,12 @@ class PartitaRacchette(tavolo: Tavolo) : Partita(tavolo, Gioco.RACCHETTE) {
             }
             rettangolo(0f, alto / 2 - 3, l, 6f, 0f, Colori.INCHIOSTRO)
             anello(l / 2, alto / 2, 46f, 6f, Colori.INCHIOSTRO)
-            // Ogni squadra legge il suo punteggio dritto, nello stesso posto della sua metà.
-            for (squadra in 0..1) con(l / 2, alto / 2, if (squadra == 0) 180f else 0f) {
-                scritta("${gara.punti[squadra]}", -l / 4, alto * 0.21f, 140f, if (squadra == 0) Colori.BLU else Colori.GIALLO_SCURO, Carattere.TITOLO)
-            }
+            if (gara.vincitrice == null) for (squadra in 0..1) punteggio(squadra, gara.punti[squadra], l / 2, alto / 2, l, alto, if (squadra == 0) Colori.BLU else Colori.GIALLO_SCURO)
             gara.racchette.forEachIndexed { chi, x -> racchetta(Giocatore.entries[chi], x, gara.squadra(chi), alto) }
             pallina()
         }
         for (z in zone) fasciaDi(z)
-        val vince = gara.vincitrice ?: return@with
-        for (squadra in 0..1) con(l / 2, fascia + alto / 2, if (squadra == 0) 180f else 0f) {
-            con(0f, alto * 0.21f) {
-                rettangolo(-120f, -38f, 240f, 76f, 22f, Colori.INCHIOSTRO)
-                val parola = if (squadra == vince) (if (giocatori == 4) "Vincete voi!" else "Vinci tu!") else "Peccato!"
-                scritta(parola, 0f, 0f, 32f, Colori.BIANCO, Carattere.TITOLO)
-            }
-        }
+        if (gara.vincitrice != null) verdetto(gara.punti, giocatori == 4, l / 2, fascia + alto / 2, alto)
     }
 
     private fun Tela.racchetta(g: Giocatore, x: Float, squadra: Int, alto: Float) {

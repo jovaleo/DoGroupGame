@@ -5,7 +5,9 @@ import com.jovaleo.dogroupgame.core.Equita
 import com.jovaleo.dogroupgame.core.Punto
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -1106,6 +1108,222 @@ class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso
         const val PARTENZA = 330f
         const val MASSIMA = 780f
         const val RAPIDA = 1500f
+    }
+}
+
+/**
+ * Hockey: ogni dito muove una mazza nella sua metà del campo, e in quattro nel suo quarto, e con
+ * quella spinge il disco nella porta avversaria. Le porte sono in alto e in basso.
+ */
+class Hockey(val giocatori: Int, var l: Float, var a: Float, private val caso: Random) {
+    class Mazza internal constructor(val chi: Int, var x: Float, var y: Float) {
+        internal var versoX = x
+        internal var versoY = y
+        internal var vx = 0f
+        internal var vy = 0f
+    }
+
+    enum class Evento { COLPO, GOL }
+
+    val mazze = List(giocatori) { Mazza(it, (minimoX(it) + massimoX(it)) / 2, if (squadra(it) == 0) CASA else a - CASA) }
+    val punti = IntArray(2)
+    var x = l / 2
+        private set
+    var y = a / 2
+        private set
+    var vx = 0f
+        private set
+    var vy = 0f
+        private set
+    var attesa = ATTESA
+        private set
+    private var daSolo = 0f
+
+    /** Quanto è larga la porta: di più in quattro, perché a difenderla si è in due. */
+    val porta get() = l * if (giocatori == 4) 0.56f else 0.44f
+    val inAttesa get() = attesa > 0
+    val vincitrice: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    fun squadra(chi: Int) = squadra(chi, giocatori)
+
+    private fun minimoX(chi: Int) = MAZZA + if (giocatori == 4 && chi % 2 == 1) l / 2 else 0f
+    private fun massimoX(chi: Int) = (if (giocatori == 4 && chi % 2 == 0) l / 2 else l) - MAZZA
+    private fun minimoY(chi: Int) = MAZZA + if (squadra(chi) == 1) a / 2 else 0f
+    private fun massimoY(chi: Int) = (if (squadra(chi) == 0) a / 2 else a) - MAZZA
+
+    /** La mazza va verso il dito, senza uscire dalla sua parte. */
+    fun trascina(chi: Int, x: Float, y: Float) {
+        mazze[chi].versoX = x.coerceIn(minimoX(chi), massimoX(chi))
+        mazze[chi].versoY = y.coerceIn(minimoY(chi), massimoY(chi))
+    }
+
+    fun ridimensiona(nuovaL: Float, nuovaA: Float) {
+        val kx = nuovaL / l
+        val ky = nuovaA / a
+        l = nuovaL
+        a = nuovaA
+        x *= kx
+        y *= ky
+        for (m in mazze) {
+            trascina(m.chi, m.x * kx, m.y * ky)
+            m.x = m.versoX
+            m.y = m.versoY
+        }
+    }
+
+    /** Il tempo si divide in passi corti: così il disco non attraversa una mazza nemmeno quando corre. */
+    fun avanza(secondi: Float): Evento? {
+        var evento: Evento? = null
+        val passi = ceil(secondi / PASSO).toInt()
+        repeat(passi) {
+            val e = passo(secondi / passi)
+            if (e == Evento.GOL) return e
+            if (e != null) evento = e
+        }
+        return evento
+    }
+
+    private fun passo(dt: Float): Evento? {
+        for (m in mazze) {
+            // Segue il dito da vicino, ma se quello scende lontano ci arriva di corsa e non d'un colpo.
+            val manca = hypot(m.versoX - m.x, m.versoY - m.y)
+            val quanto = min(1 - exp(-dt * SVELTA), RAPIDA * dt / max(manca, 1f))
+            val dx = (m.versoX - m.x) * quanto
+            val dy = (m.versoY - m.y) * quanto
+            m.x += dx
+            m.y += dy
+            m.vx = dx / dt
+            m.vy = dy / dt
+        }
+        if (vincitrice != null) return null
+        if (attesa > 0) {
+            attesa -= dt
+            if (attesa <= 0) lancia()
+            return null
+        }
+        val freno = exp(-dt * ATTRITO)
+        vx *= freno
+        vy *= freno
+        x += vx * dt
+        y += vy * dt
+        val colpo = colpi()
+        if (sponde()) {
+            punti[if (y < 0) 1 else 0]++
+            centra()
+            return Evento.GOL
+        }
+        // Un disco che nessuno tocca più, perché è fermo o gira a vuoto, torna in mezzo.
+        daSolo = if (colpo) 0f else daSolo + dt
+        if (daSolo > PAZIENZA) centra()
+        return if (colpo) Evento.COLPO else null
+    }
+
+    private fun centra() {
+        x = l / 2
+        y = a / 2
+        vx = 0f
+        vy = 0f
+        attesa = ATTESA
+        daSolo = 0f
+    }
+
+    /** Da che parte parte il disco lo decide il caso, non chi ha appena segnato. */
+    private fun lancia() {
+        val angolo = (caso.nextFloat() * 2 - 1) * 40 * PI.toFloat() / 180
+        val verso = if (caso.nextBoolean()) 1 else -1
+        vx = sin(angolo) * PARTENZA
+        vy = cos(angolo) * PARTENZA * verso
+    }
+
+    /**
+     * Il disco rimbalza sulle mazze, che non si fermano mai: più arrivano svelte, più lui va forte.
+     * I colpi si contano tutti insieme: se è stretto tra due mazze non conta quale si guarda prima.
+     */
+    private fun colpi(): Boolean {
+        var colpo = false
+        var sx = 0f
+        var sy = 0f
+        var svx = 0f
+        var svy = 0f
+        for (m in mazze) {
+            val dx = x - m.x
+            val dy = y - m.y
+            val distanza = hypot(dx, dy)
+            if (distanza >= MAZZA + DISCO) continue
+            val nx = if (distanza > 0.01f) dx / distanza else 0f
+            val ny = if (distanza > 0.01f) dy / distanza else if (squadra(m.chi) == 0) 1f else -1f
+            sx += nx * (MAZZA + DISCO - distanza)
+            sy += ny * (MAZZA + DISCO - distanza)
+            val contro = (vx - m.vx) * nx + (vy - m.vy) * ny
+            if (contro >= 0) continue
+            svx -= (1 + RIMBALZO) * contro * nx
+            svy -= (1 + RIMBALZO) * contro * ny
+            colpo = true
+        }
+        x += sx
+        y += sy
+        if (!colpo) return false
+        vx += svx
+        vy += svy
+        val forza = hypot(vx, vy)
+        if (forza > MASSIMA) {
+            vx *= MASSIMA / forza
+            vy *= MASSIMA / forza
+        }
+        return true
+    }
+
+    /** I rimbalzi sui bordi e sui pali. Vero se il disco è entrato in una porta. */
+    private fun sponde(): Boolean {
+        if (x < DISCO || x > l - DISCO) {
+            vx = abs(vx) * SPONDA * if (x < DISCO) 1 else -1
+            x = x.coerceIn(DISCO, l - DISCO)
+        }
+        val fondo = if (y < a / 2) 0f else a
+        if (abs(y - fondo) >= DISCO && y in 0f..a) return false
+        val palo = l / 2 + if (x < l / 2) -porta / 2 else porta / 2
+        if (abs(x - l / 2) >= porta / 2) {
+            vy = abs(vy) * SPONDA * if (fondo == 0f) 1 else -1
+            y = if (fondo == 0f) DISCO else a - DISCO
+            return false
+        }
+        // Davanti alla porta passa, a meno che non prenda il palo.
+        val dx = x - palo
+        val dy = y - fondo
+        val distanza = hypot(dx, dy)
+        if (distanza < DISCO && distanza > 0.01f) {
+            val contro = (vx * dx + vy * dy) / distanza
+            if (contro < 0) {
+                vx -= (1 + SPONDA) * contro * dx / distanza
+                vy -= (1 + SPONDA) * contro * dy / distanza
+            }
+            x = palo + dx / distanza * DISCO
+            y = fondo + dy / distanza * DISCO
+        }
+        return y < -DISCO || y > a + DISCO
+    }
+
+    companion object {
+        const val TRAGUARDO = 5
+        const val MAZZA = 33f
+        const val DISCO = 19f
+
+        /** Quanto è lontana dal fondo una mazza che nessuno ha ancora toccato. */
+        const val CASA = 110f
+        const val ATTESA = 1.2f
+        const val PARTENZA = 260f
+        const val MASSIMA = 1100f
+        const val ATTRITO = 0.35f
+        const val RIMBALZO = 0.8f
+        const val SPONDA = 0.9f
+
+        /** Quanto in fretta la mazza raggiunge il dito, e quanto può correre al massimo. */
+        const val SVELTA = 45f
+        const val RAPIDA = 2400f
+        const val PASSO = 0.004f
+
+        /** Dopo quanti secondi senza un colpo il disco torna in mezzo. */
+        const val PAZIENZA = 6f
     }
 }
 

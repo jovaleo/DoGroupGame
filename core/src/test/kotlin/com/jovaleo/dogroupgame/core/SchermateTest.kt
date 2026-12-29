@@ -40,6 +40,22 @@ class DisegniTest {
         }
     }
 
+    @Test
+    fun `le copertine non escono dal loro riquadro`() {
+        val margine = 20
+        for (gioco in Gioco.entries) {
+            val tela = TelaImmagine(Misure(COPERTINA_L + 2 * margine, COPERTINA_A + 2 * margine), ingrandita = 1f)
+            tela.rettangolo(0f, 0f, 400f, 400f, 0f, Colori.BIANCO)
+            tela.con(margine.toFloat(), margine.toFloat()) { tela.copertina(gioco) }
+            val dentroX = margine..margine + COPERTINA_L.toInt()
+            val dentroY = margine..margine + COPERTINA_A.toInt()
+            for (y in 0 until tela.immagine.height) for (x in 0 until tela.immagine.width) {
+                if (x in dentroX && y in dentroY) continue
+                assertEquals("$gioco esce in $x, $y", -1, tela.immagine.getRGB(x, y))
+            }
+        }
+    }
+
     /** Le immagini che si vedono nel LEGGIMI, a metà di una partita vera. */
     @Test
     fun `immagini per il LEGGIMI`() {

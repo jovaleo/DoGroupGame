@@ -26,6 +26,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Colore giusto | 2–4 | Una parola come «blu» è scritta in un altro colore: tocca il colore, non quello che dice. |
 | Scie | 2–4 | Guida la tua linea con due pulsanti: chi tocca una scia o il bordo è fuori. Vince chi arriva a 3 giri. |
 | Racchette | 2 o 4 | Trascina il dito e respingi la pallina. Vince chi arriva a 7. |
+| Hockey | 2 o 4 | Trascina il dito e spingi il disco nella porta avversaria. Vince chi arriva a 5. In quattro si gioca a coppie. |
 | Quadratini | 2–6 | Una linea per volta: chi chiude un quadrato lo prende e gioca ancora. |
 
 Altri quindici sono in programma: sono tutti nella [specifica](docs/specifica.md).

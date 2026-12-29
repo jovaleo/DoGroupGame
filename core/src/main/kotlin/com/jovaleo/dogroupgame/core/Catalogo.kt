@@ -3,6 +3,7 @@ package com.jovaleo.dogroupgame.core
 import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
 import com.jovaleo.dogroupgame.core.giochi.PartitaFune
+import com.jovaleo.dogroupgame.core.giochi.PartitaHockey
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
@@ -74,6 +75,10 @@ enum class Gioco(
     RACCHETTE(
         "Racchette", setOf(2, 4), Modo.SCHERMO_DIVISO,
         "Trascina il dito e respingi la pallina. Vince chi arriva a 7.", ::PartitaRacchette,
+    ),
+    HOCKEY(
+        "Hockey", setOf(2, 4), Modo.SCHERMO_DIVISO,
+        "Trascina il dito e spingi il disco in porta. Vince chi arriva a 5.", ::PartitaHockey,
     ),
     QUADRATINI(
         "Quadratini", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,

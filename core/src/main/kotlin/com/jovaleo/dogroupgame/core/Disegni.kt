@@ -17,3 +17,21 @@ fun Tela.pallini(cx: Float, cy: Float, punti: Int, traguardo: Int, colore: Int) 
         if (i < punti) cerchio(x, cy, 8.5f, colore) else anello(x, cy, 7.5f, 2.5f, colore)
     }
 }
+
+/** Il punteggio di una squadra, grande, nello stesso posto della sua metà del campo: si legge dritto. */
+fun Tela.punteggio(squadra: Int, punti: Int, cx: Float, cy: Float, larghezza: Float, altezza: Float, colore: Int) {
+    con(cx, cy, if (squadra == 0) 180f else 0f) { scritta("$punti", -larghezza / 4, altezza * 0.21f, 140f, colore, Carattere.TITOLO) }
+}
+
+/** A gara finita, com'è andata a ognuna delle due squadre: prima i suoi punti e poi quelli degli altri. */
+fun Tela.verdetto(punti: IntArray, inQuattro: Boolean, cx: Float, cy: Float, altezza: Float) {
+    for (squadra in 0..1) con(cx, cy, if (squadra == 0) 180f else 0f) {
+        con(0f, altezza * 0.21f) {
+            val vince = punti[squadra] > punti[1 - squadra]
+            rettangolo(-120f, -50f, 240f, 100f, 24f, Colori.INCHIOSTRO)
+            val parola = if (!vince) "Peccato!" else if (inQuattro) "Vincete voi!" else "Vinci tu!"
+            scritta(parola, 0f, -12f, 32f, Colori.BIANCO, Carattere.TITOLO)
+            scritta("${punti[squadra]} a ${punti[1 - squadra]}", 0f, 25f, 20f, Colori.BIANCO)
+        }
+    }
+}

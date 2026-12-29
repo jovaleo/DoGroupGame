@@ -6,6 +6,7 @@ import com.jovaleo.dogroupgame.core.giochi.DOMANDE
 import com.jovaleo.dogroupgame.core.giochi.Domanda
 import com.jovaleo.dogroupgame.core.giochi.Fune
 import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
+import com.jovaleo.dogroupgame.core.giochi.Hockey
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
 import com.jovaleo.dogroupgame.core.giochi.Quiz
@@ -590,6 +591,129 @@ class ScieTest {
             val attesi = vinti.sum() / n
             assertTrue("$n: ${vinti.toList()}", vinti.all { abs(it - attesi) < attesi * 0.25f })
         }
+    }
+}
+
+class HockeyTest {
+    /** Il disco parte sempre con lo stesso angolo e dalla stessa parte. */
+    private class Lancio(private val angolo: Float, private val inBasso: Boolean) : Random() {
+        override fun nextBits(bitCount: Int) = 0
+        override fun nextFloat() = angolo
+        override fun nextBoolean() = inBasso
+    }
+
+    /** Sposta tutte le mazze in un angolo della loro parte, lontano dalla strada del disco. */
+    private fun Hockey.faiPosto() = mazze.forEach { trascina(it.chi, 0f, if (squadra(it.chi) == 0) 0f else a) }
+
+    private fun Hockey.finoAlGol(): Int {
+        repeat(60 * 30) { if (avanza(ISTANTE) == Hockey.Evento.GOL) return it }
+        error("Nessuno segna")
+    }
+
+    @Test
+    fun `il disco entra nella porta in basso, e il punto è di chi gioca in alto`() {
+        val gara = Hockey(2, 374f, 764f, Lancio(0.5f, inBasso = true))
+        gara.faiPosto()
+        gara.finoAlGol()
+        assertEquals(listOf(1, 0), gara.punti.toList())
+        assertEquals(374f / 2 to 764f / 2, gara.x to gara.y)
+        assertTrue(gara.inAttesa)
+        repeat(Hockey.TRAGUARDO - 1) { gara.finoAlGol() }
+        assertEquals(0, gara.vincitrice)
+        assertEquals(null, gara.avanza(1f))
+    }
+
+    @Test
+    fun `quello che succede in alto succede uguale in basso`() {
+        val caso = Random(3)
+        for (n in listOf(2, 4)) {
+            // Quando il disco rimbalza fitto anche un millesimo di differenza nei conti cresce: capita di rado.
+            val diverse = (1..200).count { !aSpecchio(n, caso) }
+            assertTrue("in $n: $diverse", diverse < 10)
+        }
+    }
+
+    /** Due partite corte, una con le mosse di chi sta in alto e una con le stesse mosse fatte da sotto. */
+    private fun aSpecchio(n: Int, caso: Random): Boolean {
+        val angolo = caso.nextFloat()
+        val sopra = Hockey(n, 374f, 764f, Lancio(angolo, inBasso = false))
+        val sotto = Hockey(n, 374f, 764f, Lancio(angolo, inBasso = true))
+        repeat(130) { i ->
+            if (i % 9 == 0) for (chi in 0 until n) {
+                val x = caso.nextFloat() * 374
+                val y = caso.nextFloat() * 764
+                sopra.trascina(chi, x, y)
+                sotto.trascina(if (n == 2) 1 - chi else (chi + 2) % 4, x, 764 - y)
+            }
+            sopra.avanza(ISTANTE)
+            sotto.avanza(ISTANTE)
+        }
+        return abs(sopra.x - sotto.x) < 1 && abs(764 - sopra.y - sotto.y) < 1
+    }
+
+    @Test
+    fun `stretto tra due mazze il disco resta in mezzo`() {
+        for (inBasso in listOf(true, false)) {
+            val gara = Hockey(2, 374f, 764f, Lancio(0.5f, inBasso))
+            for (m in gara.mazze) gara.trascina(m.chi, 187f, 382f)
+            repeat(60 * 4) {
+                gara.avanza(ISTANTE)
+                assertEquals(382f, gara.y, 6f)
+            }
+        }
+    }
+
+    @Test
+    fun `ogni mazza resta dalla sua parte`() {
+        for (n in listOf(2, 4)) {
+            val gara = Hockey(n, 374f, 764f, Random(1))
+            val caso = Random(2)
+            repeat(2000) {
+                for (m in gara.mazze) gara.trascina(m.chi, caso.nextFloat() * 500 - 50, caso.nextFloat() * 900 - 50)
+                gara.avanza(ISTANTE)
+                for (m in gara.mazze) {
+                    val da = if (gara.squadra(m.chi) == 0) 0f else 382f
+                    assertTrue("${m.y}", m.y in da + Hockey.MAZZA - 0.1f..da + 382 - Hockey.MAZZA + 0.1f)
+                    if (n == 4) assertEquals(m.chi % 2 == 0, m.x < 187)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `il disco non esce dal campo e non attraversa le mazze`() {
+        repeat(30) { seme ->
+            val caso = Random(seme)
+            val n = if (seme % 2 == 0) 2 else 4
+            val gara = Hockey(n, 374f, 764f, caso)
+            var y = gara.y
+            repeat(60 * 60) {
+                if (it % 7 == 0) for (m in gara.mazze) gara.trascina(m.chi, caso.nextFloat() * 374, caso.nextFloat() * 764)
+                val gol = gara.avanza(ISTANTE) == Hockey.Evento.GOL
+                assertTrue("${gara.x}", gara.x in Hockey.DISCO - 0.1f..374 - Hockey.DISCO + 0.1f)
+                assertTrue("${gara.y}", gara.y in -Hockey.DISCO - 1..764 + Hockey.DISCO + 1)
+                assertTrue(hypot(gara.vx, gara.vy) <= Hockey.MASSIMA + 0.1f)
+                if (!gol && !gara.inAttesa) assertTrue(abs(gara.y - y) < 60)
+                y = gara.y
+            }
+        }
+    }
+
+    @Test
+    fun `un disco che nessuno tocca torna in mezzo`() {
+        val soli = (0..20).count { i ->
+            val gara = Hockey(2, 374f, 764f, Lancio(i / 20f, inBasso = true))
+            gara.faiPosto()
+            while (gara.inAttesa) gara.avanza(ISTANTE)
+            var secondi = 0f
+            while (!gara.inAttesa) {
+                gara.avanza(ISTANTE)
+                secondi += ISTANTE
+            }
+            assertTrue("$secondi", gara.punti.sum() > 0 || secondi > Hockey.PAZIENZA - 0.1f)
+            gara.punti.sum() == 0
+        }
+        assertTrue("$soli", soli > 5)
     }
 }
 

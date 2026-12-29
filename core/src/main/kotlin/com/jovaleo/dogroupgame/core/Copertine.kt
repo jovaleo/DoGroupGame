@@ -30,10 +30,10 @@ private class Giro(val colore: Int, val scuro: Int, vararg punti: Punto) {
 }
 
 private val GIRI_DELLE_SCIE = listOf(
-    Giro(Colori.BLU, Colori.BLU_SCURO, Punto(-6f, 22f), Punto(50f, 22f), Punto(50f, 50f), Punto(86f, 50f)),
-    Giro(Colori.ARANCIO, Colori.ARANCIO_SCURO, Punto(175f, 18f), Punto(131f, 18f), Punto(131f, 62f), Punto(96f, 62f), Punto(96f, 30f)),
-    Giro(Colori.GIALLO, Colori.GIALLO_SCURO, Punto(-6f, 86f), Punto(70f, 86f), Punto(70f, 70f), Punto(106f, 70f)),
-    Giro(Colori.VERDE, Colori.VERDE_SCURO, Punto(175f, 84f), Punto(124f, 84f)),
+    Giro(Colori.BLU, Colori.BLU_SCURO, Punto(0f, 22f), Punto(50f, 22f), Punto(50f, 50f), Punto(86f, 50f)),
+    Giro(Colori.ARANCIO, Colori.ARANCIO_SCURO, Punto(169f, 18f), Punto(131f, 18f), Punto(131f, 62f), Punto(96f, 62f), Punto(96f, 30f)),
+    Giro(Colori.GIALLO, Colori.GIALLO_SCURO, Punto(0f, 86f), Punto(70f, 86f), Punto(70f, 70f), Punto(106f, 70f)),
+    Giro(Colori.VERDE, Colori.VERDE_SCURO, Punto(169f, 84f), Punto(124f, 84f)),
 )
 
 /** Copre di bianco quello che esce dagli angoli tondi, perché su una [Tela] non si può ritagliare. */
@@ -65,7 +65,7 @@ fun Tela.copertina(gioco: Gioco) {
             stella(133f, 53f, 30f, ink, 8f)
         }
         Gioco.SUMO -> incorniciata(Colori.VERDE) {
-            con(0f, 8f) { forma(PEDANA, Colori.VERDE_SCURO) }
+            con(0f, 5f) { forma(PEDANA, Colori.VERDE_SCURO) }
             forma(PEDANA, Colori.GIALLO_CHIARO)
             contorno(ORLO, 4f, Colori.ARANCIO)
             pedina(Giocatore.TONDO, 66f, 49f, 48f)
@@ -86,7 +86,7 @@ fun Tela.copertina(gioco: Gioco) {
             pedina(Giocatore.SPIGOLO, 136f, 54f, 50f, gradi = 10f)
         }
         Gioco.QUIZ -> incorniciata(Colori.VIOLA_SCURO) {
-            for (g in 0..3) cerchio(if (g % 2 == 0) 17f else 152f, if (g < 2) 17f else 87f, 25f, Giocatore.entries[g].colore)
+            for (g in 0..3) cerchio(if (g % 2 == 0) 17f else 152f, if (g < 2) 17f else 87f, 22.5f, Giocatore.entries[g].colore)
             scritta("?", 84f, 50f, 78f, Colori.BIANCO, Carattere.TITOLO)
         }
         Gioco.SIMBOLO -> incorniciata(Colori.CREMA) {
@@ -117,6 +117,18 @@ fun Tela.copertina(gioco: Gioco) {
             rettangolo(108f, 80f, 50f, 13f, 6.5f, Colori.VERDE_SCURO)
             linea(58f, 74f, 100f, 43f, 5f, ink, 11f)
             cerchio(112f, 35f, 11f, Colori.BIANCO)
+        }
+        Gioco.HOCKEY -> incorniciata(Colori.VERDE_CHIARO) {
+            rettangolo(82f, 0f, 4f, COPERTINA_A, 0f, Colori.VERDE_SCURO)
+            anello(84f, 52f, 24f, 4f, Colori.VERDE_SCURO)
+            rettangolo(0f, 28f, 12f, 48f, 0f, Colori.INCHIOSTRO)
+            rettangolo(COPERTINA_L - 12, 28f, 12f, 48f, 0f, Colori.INCHIOSTRO)
+            for ((x, y, g) in listOf(Triple(42f, 62f, Giocatore.TONDO), Triple(130f, 40f, Giocatore.SPIGOLO))) {
+                cerchio(x, y + 4, 18f, g.scuro)
+                cerchio(x, y, 18f, g.colore)
+                cerchio(x, y, 7f, g.chiaro)
+            }
+            cerchio(78f, 46f, 10f, Colori.INCHIOSTRO)
         }
         Gioco.QUADRATINI -> incorniciata(Colori.BLU_CHIARO) {
             fun x(c: Int) = 24f + c * 30
