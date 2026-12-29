@@ -8,6 +8,7 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
 import com.jovaleo.dogroupgame.core.giochi.PartitaRiflessi
 import com.jovaleo.dogroupgame.core.giochi.PartitaSalta
+import com.jovaleo.dogroupgame.core.giochi.PartitaScie
 import com.jovaleo.dogroupgame.core.giochi.PartitaSimbolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaStella
 import com.jovaleo.dogroupgame.core.giochi.PartitaSumo
@@ -65,6 +66,10 @@ enum class Gioco(
     COLORE(
         "Colore giusto", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
         "Tocca il colore in cui è scritta la parola, non quello che dice.", ::PartitaColore,
+    ),
+    SCIE(
+        "Scie", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Gira con i due pulsanti. Se tocchi una scia o il bordo, sei fuori.", ::PartitaScie,
     ),
     RACCHETTE(
         "Racchette", setOf(2, 4), Modo.SCHERMO_DIVISO,

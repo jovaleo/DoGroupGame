@@ -25,6 +25,17 @@ private val SALTO = Tracciato.da("M22 77Q36 32 80 30Q112 32 122 71")
 
 private val GAGLIARDETTO = Tracciato.da("M56 58H82L69 87z")
 
+private class Giro(val colore: Int, val scuro: Int, vararg punti: Punto) {
+    val punti = punti.asList()
+}
+
+private val GIRI_DELLE_SCIE = listOf(
+    Giro(Colori.BLU, Colori.BLU_SCURO, Punto(-6f, 22f), Punto(50f, 22f), Punto(50f, 50f), Punto(86f, 50f)),
+    Giro(Colori.ARANCIO, Colori.ARANCIO_SCURO, Punto(175f, 18f), Punto(131f, 18f), Punto(131f, 62f), Punto(96f, 62f), Punto(96f, 30f)),
+    Giro(Colori.GIALLO, Colori.GIALLO_SCURO, Punto(-6f, 86f), Punto(70f, 86f), Punto(70f, 70f), Punto(106f, 70f)),
+    Giro(Colori.VERDE, Colori.VERDE_SCURO, Punto(175f, 84f), Punto(124f, 84f)),
+)
+
 /** Copre di bianco quello che esce dagli angoli tondi, perché su una [Tela] non si può ritagliare. */
 private val CORNICE = Tracciato.da(
     "M-6-6H175V110H-6z M18 0A18 18 0 0 0 0 18V86A18 18 0 0 0 18 104H151A18 18 0 0 0 169 86V18A18 18 0 0 0 151 0z",
@@ -92,6 +103,12 @@ fun Tela.copertina(gioco: Gioco) {
             }
         }
         Gioco.COLORE -> incorniciata(ink) { scritta("blu", 84f, 47f, 62f, Colori.GIALLO, Carattere.TITOLO) }
+        Gioco.SCIE -> incorniciata(Colori.BLU_CHIARO) {
+            for (g in GIRI_DELLE_SCIE) {
+                for ((da, a) in g.punti.zipWithNext()) linea(da.x, da.y, a.x, a.y, 8f, g.colore)
+                g.punti.last().let { cerchio(it.x, it.y, 8f, g.scuro) }
+            }
+        }
         Gioco.RACCHETTE -> incorniciata(Colori.ROSA) {
             for (i in 0..10) rettangolo(i * 16f, 50f, 8f, 4f, 0f, Colori.BIANCO)
             rettangolo(16f, 12f, 50f, 13f, 6.5f, Colori.BLU)

@@ -24,6 +24,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Trova il simbolo | 2–4 | Tocca per primo, tra le tue carte, il simbolo che esce al centro. Vince chi arriva a 5. |
 | Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto. Vince chi arriva a 5. |
 | Colore giusto | 2–4 | Una parola come «blu» è scritta in un altro colore: tocca il colore, non quello che dice. |
+| Scie | 2–4 | Guida la tua linea con due pulsanti: chi tocca una scia o il bordo è fuori. Vince chi arriva a 3 giri. |
 | Racchette | 2 o 4 | Trascina il dito e respingi la pallina. Vince chi arriva a 7. |
 | Quadratini | 2–6 | Una linea per volta: chi chiude un quadrato lo prende e gioca ancora. |
 

@@ -2,6 +2,7 @@ package com.jovaleo.dogroupgame.core.giochi
 
 import com.jovaleo.dogroupgame.core.Colori
 import com.jovaleo.dogroupgame.core.Equita
+import com.jovaleo.dogroupgame.core.Punto
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -9,6 +10,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 // Le regole dei giochi, senza disegni: si provano da sole nei test.
@@ -817,6 +819,175 @@ class Fune(val giocatori: Int) {
         /** Dopo quanto le linee cominciano ad avvicinarsi, e in quanto arrivano in mezzo. */
         const val PAZIENZA = 7f
         const val STRINGE = 8f
+    }
+}
+
+/**
+ * Scie: ognuno guida una linea che non si ferma mai e si lascia dietro una scia. Chi tocca una scia
+ * o il bordo è fuori, e l'ultimo che resta vince il giro. Si gioca su una griglia.
+ */
+class Scie(val giocatori: Int, val colonne: Int, val righe: Int, private val caso: Random) {
+    class Linea internal constructor(val chi: Int) {
+        var x = 0
+            internal set
+        var y = 0
+            internal set
+
+        /** Dove va: 0 in su, poi in senso orario. */
+        var verso = 0
+            internal set
+        val dx get() = DX[verso]
+        val dy get() = DY[verso]
+
+        /** Da dove è partita e i punti in cui ha girato. */
+        val angoli = mutableListOf<Punto>()
+        var inGara = true
+            internal set
+        internal val svolte = ArrayDeque<Int>()
+    }
+
+    enum class Evento { VIA, FUORI, GIRO }
+
+    val linee = List(giocatori) { Linea(it) }
+    val punti = IntArray(giocatori)
+    private val piena = BooleanArray(colonne * righe)
+
+    /** Chi parte da ogni posto. In tre i posti non sono tutti uguali, e a ogni giro si cambia. */
+    private var posti = linee.indices.shuffled(caso)
+
+    /** Quanti secondi mancano al via. */
+    var attesa = ATTESA
+        private set
+    private var festa = 0f
+    private var velocita = PARTENZA
+
+    /** A che punto è il passo in corso, da 0 a 1: serve a far scorrere le linee senza scatti. */
+    var passo = 1f
+        private set
+
+    /** Finito il giro, chi l'ha vinto: nessuno, se gli ultimi sono usciti insieme. */
+    var primo: Int? = null
+        private set
+
+    val inAttesa get() = attesa > 0
+    val giroFinito get() = festa > 0
+    val vincitore: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    init {
+        schiera()
+    }
+
+    /** Tutti partono da vicino a un lato verso l'altro, ognuno a specchio con chi ha accanto e di fronte. */
+    private fun schiera() {
+        piena.fill(false)
+        passo = 1f
+        velocita = PARTENZA
+        primo = null
+        val lato = colonne / 4
+        val dove = when (giocatori) {
+            2 -> listOf(colonne / 2 to true, colonne / 2 to false)
+            3 -> listOf(lato to true, colonne - 1 - lato to true, colonne / 2 to false)
+            else -> listOf(lato to true, colonne - 1 - lato to true, lato to false, colonne - 1 - lato to false)
+        }
+        posti = if (giocatori == 3) posti.drop(1) + posti.first() else posti.sorted()
+        dove.forEachIndexed { i, (x, inAlto) ->
+            linee[posti[i]].apply {
+                this.x = x
+                y = if (inAlto) MARGINE else righe - 1 - MARGINE
+                verso = if (inAlto) 2 else 0
+                inGara = true
+                svolte.clear()
+                angoli.clear()
+                angoli += Punto(x.toFloat(), y.toFloat())
+                piena[y * colonne + x] = true
+            }
+        }
+    }
+
+    /** Vero se la casella è nel campo e nessuno ci è ancora passato. */
+    fun libera(x: Int, y: Int) = x in 0 until colonne && y in 0 until righe && !piena[y * colonne + x]
+
+    /** Gira appena arriva alla casella dopo. Se ne possono chiedere due di fila, per tornare indietro. */
+    fun gira(chi: Int, aDestra: Boolean): Boolean {
+        val linea = linee[chi]
+        if (!linea.inGara || inAttesa || giroFinito || linea.svolte.size >= 2) return false
+        linea.svolte.addLast(if (aDestra) 1 else 3)
+        return true
+    }
+
+    fun avanza(secondi: Float): Evento? {
+        if (vincitore != null) return null
+        if (festa > 0) {
+            festa -= secondi
+            if (festa <= 0) {
+                schiera()
+                attesa = ATTESA
+            }
+            return null
+        }
+        if (attesa > 0) {
+            attesa -= secondi
+            return if (attesa <= 0) Evento.VIA else null
+        }
+        velocita = min(MASSIMA, velocita + CRESCE * secondi)
+        passo += velocita * secondi
+        if (passo < 1) return null
+        passo -= 1
+        return muovi()
+    }
+
+    /** Tutte le linee vanno avanti di una casella nello stesso momento. */
+    private fun muovi(): Evento? {
+        val vive = linee.filter { it.inGara }
+        for (w in vive) w.svolte.removeFirstOrNull()?.let {
+            w.angoli += Punto(w.x.toFloat(), w.y.toFloat())
+            w.verso = (w.verso + it) % 4
+        }
+        val arrivi = vive.map { (it.x + it.dx) to (it.y + it.dy) }
+        val fuori = vive.filterIndexed { i, _ ->
+            !libera(arrivi[i].first, arrivi[i].second) || arrivi.count { it == arrivi[i] } > 1
+        }
+        vive.forEachIndexed { i, w ->
+            if (w in fuori) w.inGara = false
+            else {
+                w.x = arrivi[i].first
+                w.y = arrivi[i].second
+                piena[w.y * colonne + w.x] = true
+            }
+        }
+        if (fuori.isEmpty()) return null
+        val restano = vive - fuori.toSet()
+        if (restano.size > 1) return Evento.FUORI
+        primo = restano.firstOrNull()?.chi
+        primo?.let { punti[it]++ }
+        festa = FESTA
+        return Evento.GIRO
+    }
+
+    companion object {
+        const val TRAGUARDO = 3
+        const val ATTESA = 1.8f
+        const val FESTA = 2f
+
+        /** Quante caselle al secondo, alla partenza e al massimo, e di quanto si accelera. */
+        const val PARTENZA = 7.5f
+        const val MASSIMA = 13f
+        const val CRESCE = 0.25f
+
+        /** Quante caselle ci sono dietro a chi parte. */
+        const val MARGINE = 3
+
+        /** Quante caselle ha il campo, più o meno, su ogni schermo. */
+        const val CASELLE = 1300
+        private val DX = intArrayOf(0, 1, 0, -1)
+        private val DY = intArrayOf(-1, 0, 1, 0)
+
+        /** La griglia di un campo largo [l] e alto [a]: numeri dispari, così c'è una colonna in mezzo. */
+        fun griglia(l: Float, a: Float): Pair<Int, Int> {
+            val lato = sqrt(l * a / CASELLE)
+            fun dispari(quante: Float) = (quante / 2).toInt() * 2 + 1
+            return dispari(l / lato) to dispari(a / lato)
+        }
     }
 }
 

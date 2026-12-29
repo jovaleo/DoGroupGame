@@ -12,6 +12,7 @@ import com.jovaleo.dogroupgame.core.giochi.Quiz
 import com.jovaleo.dogroupgame.core.giochi.Racchette
 import com.jovaleo.dogroupgame.core.giochi.Riflessi
 import com.jovaleo.dogroupgame.core.giochi.Salta
+import com.jovaleo.dogroupgame.core.giochi.Scie
 import com.jovaleo.dogroupgame.core.giochi.Stella
 import com.jovaleo.dogroupgame.core.giochi.Sumo
 import com.jovaleo.dogroupgame.core.giochi.TrovaSimbolo
@@ -458,6 +459,137 @@ class FuneTest {
         // In alto uno velocissimo e uno lento, in basso due nella media, che insieme toccano di più.
         gara.giro(10f, 3f, 8f, 8f)
         assertEquals(listOf(0, 1), gara.punti.toList())
+    }
+}
+
+class ScieTest {
+    private fun Scie.finoA(evento: Scie.Evento) {
+        repeat(6000) { if (avanza(ISTANTE) == evento) return }
+        error("$evento non arriva")
+    }
+
+    /** Va avanti finché una linea non cambia casella. */
+    private fun Scie.unPasso() {
+        val prima = linee.map { it.x to it.y }
+        repeat(60) { if (linee.map { it.x to it.y } == prima) avanza(ISTANTE) }
+    }
+
+    @Test
+    fun `si parte uno a specchio dell'altro, e prima del via non ci si muove`() {
+        for (n in listOf(2, 4)) {
+            val gara = Scie(n, 29, 45, Random(1))
+            val inizio = gara.linee.map { Triple(it.x, it.y, it.verso) }.toSet()
+            assertEquals(n, inizio.size)
+            assertEquals(inizio, inizio.map { (x, y, verso) -> Triple(28 - x, y, verso) }.toSet())
+            assertEquals(inizio, inizio.map { (x, y, verso) -> Triple(x, 44 - y, (verso + 2) % 4) }.toSet())
+            assertFalse(gara.gira(0, aDestra = true))
+            gara.avanza(1f)
+            assertEquals(inizio, gara.linee.map { Triple(it.x, it.y, it.verso) }.toSet())
+        }
+    }
+
+    @Test
+    fun `si gira dalla parte del pulsante, e due volte di fila si torna indietro`() {
+        val gara = Scie(2, 29, 45, Random(1))
+        gara.finoA(Scie.Evento.VIA)
+        val giu = gara.linee[0]
+        val su = gara.linee[1]
+        // Chi scende ha la destra a sinistra dello schermo, chi sale a destra.
+        assertTrue(gara.gira(0, aDestra = true))
+        assertTrue(gara.gira(1, aDestra = true))
+        assertTrue(gara.gira(0, aDestra = true))
+        assertFalse("ne tiene a mente due", gara.gira(0, aDestra = true))
+        gara.unPasso()
+        assertEquals(-1 to 0, giu.dx to giu.dy)
+        assertEquals(1 to 0, su.dx to su.dy)
+        gara.unPasso()
+        assertEquals(0 to -1, giu.dx to giu.dy)
+        assertEquals(1 to 0, su.dx to su.dy)
+        assertEquals(listOf(3, 2), listOf(giu, su).map { it.angoli.size })
+    }
+
+    @Test
+    fun `chi va contro il bordo è fuori, e l'altro vince il giro`() {
+        val gara = Scie(2, 29, 45, Random(1))
+        gara.finoA(Scie.Evento.VIA)
+        gara.gira(0, aDestra = true)
+        gara.gira(1, aDestra = true)
+        gara.unPasso()
+        gara.gira(1, aDestra = false)
+        gara.finoA(Scie.Evento.GIRO)
+        assertFalse(gara.linee[0].inGara)
+        assertEquals(1, gara.primo)
+        assertEquals(listOf(0, 1), gara.punti.toList())
+        gara.finoA(Scie.Evento.VIA)
+        assertTrue(gara.linee.all { it.inGara && it.angoli.size == 1 })
+    }
+
+    @Test
+    fun `chi si scontra di testa esce insieme, e il giro si rifà`() {
+        // In mezzo può restare una casella sola per tutti e due, oppure nessuna.
+        for (righe in listOf(45, 44)) {
+            val gara = Scie(2, 29, righe, Random(1))
+            gara.finoA(Scie.Evento.GIRO)
+            assertTrue(gara.linee.none { it.inGara })
+            assertEquals(null, gara.primo)
+            assertEquals(0, gara.punti.sum())
+            gara.finoA(Scie.Evento.VIA)
+        }
+    }
+
+    @Test
+    fun `in tre, in tre giri ognuno parte una volta da ogni posto`() {
+        val gara = Scie(3, 29, 45, Random(4))
+        val partenze = List(3) { mutableSetOf<Pair<Int, Int>>() }
+        repeat(3) {
+            for (w in gara.linee) partenze[w.chi] += w.x to w.y
+            gara.finoA(Scie.Evento.VIA)
+            gara.finoA(Scie.Evento.GIRO)
+            while (gara.giroFinito) gara.avanza(ISTANTE)
+        }
+        assertEquals(listOf(3, 3, 3), partenze.map { it.size })
+    }
+
+    @Test
+    fun `il campo ha quasi le stesse caselle su ogni schermo`() {
+        for (misure in FORMATI.values) {
+            val (colonne, righe) = Scie.griglia(misure.l, misure.a - 260)
+            assertTrue("$colonne x $righe", colonne % 2 == 1 && righe % 2 == 1)
+            assertEquals(Scie.CASELLE.toFloat(), (colonne * righe).toFloat(), Scie.CASELLE * 0.1f)
+        }
+    }
+
+    /** Chi vince un giro tra giocatori tutti uguali, che evitano quello che hanno davanti. */
+    private fun vince(n: Int, seme: Int): Int? {
+        val caso = Random(seme)
+        val gara = Scie(n, 29, 45, caso)
+        fun libere(w: Scie.Linea, svolta: Int): Int {
+            val verso = (w.verso + svolta) % 4
+            val dx = listOf(0, 1, 0, -1)[verso]
+            val dy = listOf(-1, 0, 1, 0)[verso]
+            return generateSequence(1) { it + 1 }.first { !gara.libera(w.x + dx * it, w.y + dy * it) } - 1
+        }
+        gara.finoA(Scie.Evento.VIA)
+        while (!gara.giroFinito) {
+            for (w in gara.linee.shuffled(caso)) {
+                if (!w.inGara || libere(w, 0) > caso.nextInt(1, 5) && caso.nextFloat() > 0.06f) continue
+                if (caso.nextFloat() < 0.04f) continue
+                val scarto = libere(w, 1) - libere(w, 3)
+                gara.gira(w.chi, if (scarto == 0) caso.nextBoolean() else scarto > 0)
+            }
+            gara.unPasso()
+        }
+        return gara.primo
+    }
+
+    @Test
+    fun `chi guida allo stesso modo vince allo stesso modo, da ogni posto`() {
+        for (n in 2..4) {
+            val vinti = IntArray(n)
+            List(600) { it }.parallelStream().map { listOfNotNull(vince(n, it)) }.toList().flatten().forEach { vinti[it]++ }
+            val attesi = vinti.sum() / n
+            assertTrue("$n: ${vinti.toList()}", vinti.all { abs(it - attesi) < attesi * 0.25f })
+        }
     }
 }
 
