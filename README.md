@@ -10,6 +10,12 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
   <img src="docs/schermate/simbolo.png" width="24%" alt="Trova il simbolo: ognuno cerca tra le sue sei carte il simbolo che sta al centro">
   <img src="docs/schermate/racchette.png" width="24%" alt="Racchette: due contro due, con la pallina al centro del campo">
 </p>
+<p>
+  <img src="docs/schermate/sumo.png" width="24%" alt="Sumo: quattro lottatori sulla pedana, ognuno con la freccia che dice dove si lancia">
+  <img src="docs/schermate/ludo.png" width="24%" alt="Ludo: il percorso con le pedine, il dado e quante ne ha portate a casa ognuno">
+  <img src="docs/schermate/bocce.png" width="24%" alt="Bocce: le bocce tirate intorno al pallino, e quanto manca a ognuno">
+  <img src="docs/schermate/impostore.png" width="24%" alt="Impostore: la carta con la parola segreta, da guardare uno per volta">
+</p>
 
 ## I giochi
 
@@ -35,7 +41,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Impostore | 3–6 | Tutti leggono la parola segreta, tranne uno. Un indizio a testa, a voce, e poi si vota. |
 | Dadi bugiardi | 2–6 | Guarda i tuoi dadi di nascosto e dichiara sempre di più. Chi non ci crede li fa scoprire. |
 
-Altri quindici sono in programma: sono tutti nella [specifica](docs/specifica.md).
+Le regole per intero sono nella [specifica](docs/specifica.md).
 
 ## Installare l'app
 
