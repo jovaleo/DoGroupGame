@@ -23,7 +23,11 @@ abstract class PartitaDiCarte<D, T>(tavolo: Tavolo, gioco: Gioco) : Partita(tavo
     override val inMovimento get() = true
 
     override fun avanza(secondi: Float) {
-        if (gara.avanza(secondi)) tavolo.effetto(Effetto.VIA)
+        when (gara.avanza(secondi)) {
+            GaraDiCarte.Evento.DOMANDA -> tavolo.effetto(Effetto.VIA)
+            GaraDiCarte.Evento.PRESA -> tavolo.effetto(if (gara.vincitore != null) Effetto.VITTORIA else Effetto.PUNTO)
+            null -> Unit
+        }
         if (gara.finita) finita(gara.punti.map { it.toFloat() })
     }
 
@@ -31,11 +35,7 @@ abstract class PartitaDiCarte<D, T>(tavolo: Tavolo, gioco: Gioco) : Partita(tavo
         val z = zone.firstOrNull { it.contiene(x, y) } ?: return
         val chi = z.giocatore.ordinal
         val quale = griglia(z).quale(z.locale(x, y)) ?: return
-        when (gara.tocca(chi, gara.carte[chi][quale])) {
-            true -> tavolo.effetto(if (gara.vincitore != null) Effetto.VITTORIA else Effetto.PUNTO)
-            false -> tavolo.effetto(Effetto.ERRORE)
-            null -> Unit
-        }
+        if (gara.tocca(chi, gara.carte[chi][quale]) == false) tavolo.effetto(Effetto.ERRORE)
     }
 
     override fun disegna(tela: Tela) = with(tela) {

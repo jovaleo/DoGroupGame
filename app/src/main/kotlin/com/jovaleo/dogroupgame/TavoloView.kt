@@ -10,7 +10,6 @@ import android.view.WindowInsets
 import com.jovaleo.dogroupgame.core.Effetto
 import com.jovaleo.dogroupgame.core.Misure
 import com.jovaleo.dogroupgame.core.Tavolo
-import kotlin.math.max
 import kotlin.math.min
 
 /** Porta al [Tavolo] le dita e il tempo, e gli presta lo schermo per disegnarsi. */
@@ -47,12 +46,13 @@ class TavoloView(contesto: Context) : View(contesto) {
 
     /**
      * Fa qualcosa sul tavolo in un momento preciso: il tempo si conta fino a lì, e poi da lì. Così chi
-     * ferma il tempo con il dito lo ferma quando tocca, e non all'immagine dopo.
+     * ferma il tempo con il dito lo ferma quando tocca, e non all'immagine dopo. Se intanto se n'è già
+     * disegnata una, si torna indietro di quel poco.
      */
     private inline fun nelMomento(ora: Long, cosa: () -> Unit) {
-        if (ultimo != 0L && ora > ultimo) tavolo.avanza((ora - ultimo) / 1e9f)
+        if (ultimo != 0L) tavolo.avanza((ora - ultimo) / 1e9f)
         cosa()
-        ultimo = if (tavolo.inMovimento) max(ora, ultimo) else 0L
+        ultimo = if (tavolo.inMovimento) ora else 0L
     }
 
     override fun onDraw(canvas: Canvas) = nelMomento(System.nanoTime()) {

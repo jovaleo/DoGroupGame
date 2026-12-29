@@ -117,6 +117,20 @@ class DisegniTest {
         repeat(170) { quadratini.tocca(caso.nextFloat() * 390, 170 + caso.nextFloat() * 350) }
         quadratini.foto("leggimi/quadratini")
 
+        // Partite giocate a caso, fermate dove si vede bene come si gioca.
+        for ((gioco, seme, mosse) in listOf(Triple(Gioco.SUMO, 3, 260), Triple(Gioco.LUDO, 4, 1500), Triple(Gioco.BOCCE, 1, 34))) {
+            val dita = Random(seme)
+            val tavolo = Tavolo(Random(seme)).apply { misura(TELEFONO); comincia(gioco) }
+            repeat(mosse) { tavolo.mossa(gioco, dita) }
+            tavolo.staccaDita()
+            tavolo.passa(0.7f)
+            tavolo.foto("leggimi/${gioco.name.lowercase()}")
+        }
+
+        val impostore = Tavolo(Random(3)).apply { misura(TELEFONO); comincia(Gioco.IMPOSTORE) }
+        impostore.toccaScritta("Tocca per scoprirla")
+        impostore.foto("leggimi/impostore")
+
         val fine = Tavolo(Random(8)).apply { misura(TELEFONO) }
         listOf(listOf(2, 0, 3, 1), listOf(3, 1, 2, 0), listOf(1, 0, 3, 2), listOf(3, 0, 2, 1), listOf(0, 1, 3, 2)).forEach { giro ->
             fine.finita(Gioco.QUADRATINI, giro.map { it.toFloat() })
@@ -304,6 +318,46 @@ class SchermateTest {
     }
 
     @Test
+    fun `due dita nello stesso istante restano insieme`() {
+        val tavolo = Tavolo(Random(1)).apply { misura(TELEFONO); scegliGiocatori(2); comincia(Gioco.RIFLESSI) }
+        tavolo.finoA("Tocca!")
+        zone(2, 390f, 844f).forEachIndexed { i, z ->
+            // L'app conta il tempo prima di ogni dito, anche quando non ne è passato.
+            tavolo.avanza(0f)
+            tavolo.giu(i, z.cx, z.cy)
+        }
+        tavolo.passa(0.1f)
+        assertEquals(2, tavolo.scritte().count { it == "Preso!" })
+    }
+
+    @Test
+    fun `un tocco vale da quando il dito ha toccato, anche se arriva dopo un'immagine`() {
+        val tavolo = Tavolo(Random(1)).apply { misura(TELEFONO); comincia(Gioco.CINQUE) }
+        tavolo.toccaScritta("Via!")
+        repeat(5) { tavolo.avanza(1f) }
+        tavolo.avanza(-0.03f)
+        tavolo.tocca(5f, 800f)
+        assertNotNull(tavolo.legge("4,97"))
+
+        // Quello che si muove, invece, quel poco non lo conta due volte.
+        var passati = 0f
+        tavolo.vai(
+            object : Schermata(tavolo) {
+                override fun avanza(secondi: Float) {
+                    passati += secondi
+                }
+
+                override fun disegna(tela: Tela) = Unit
+                override fun indietro() = false
+            },
+        )
+        tavolo.avanza(0.03f)
+        val prima = passati
+        for (secondi in listOf(0.03f, -0.01f, 0.03f)) tavolo.avanza(secondi)
+        assertEquals(0.05f, passati - prima, 1e-4f)
+    }
+
+    @Test
     fun `i dadi si vedono solo tenendo premuto, e dopo una pausa sono coperti`() {
         val tavolo = Tavolo(Random(1)).apply { misura(TELEFONO); comincia(Gioco.DADI) }
         fun coperti() = tavolo.scritte().count { it == "?" }
@@ -370,35 +424,6 @@ class SchermateTest {
 /** Dita che toccano dove capita, come quelle di un bambino. */
 class DitaACasoTest {
     private val prove = Gioco.entries.flatMap { gioco -> gioco.giocatori.map { gioco to it } }
-
-    /** Una mossa a caso, tranne dove a caso non si finirebbe mai. */
-    private fun Tavolo.mossa(gioco: Gioco, caso: Random) = when (gioco) {
-        // Chi non si ferma con la stella torna sempre alla partenza.
-        Gioco.STELLA -> {
-            val via = legge("Via!") != null
-            zone(giocatori, misure.l, misure.a).forEachIndexed { i, z -> if (via) giu(i, z.cx, z.cy) else su(i, z.cx, z.cy) }
-            avanza(ISTANTE)
-        }
-        // Più in basso c'è il pulsante per annullare: a caso si disferebbe più di quanto si fa.
-        Gioco.QUADRATINI -> tocca(caso.nextFloat() * misure.l, caso.nextFloat() * (misure.a - misure.sotto - 90))
-        // Si tira il dado, poi si tocca il percorso finché non si trova una pedina.
-        Gioco.LUDO -> {
-            if (legge("Tira!") != null) toccaScritta("Tira!") else tocca(caso.nextFloat() * misure.l, misure.a * (0.2f + 0.8f * caso.nextFloat()))
-            passa(0.3f)
-        }
-        Gioco.BOCCE -> {
-            val x = caso.nextFloat() * misure.l
-            val y = misure.a - misure.sotto - 100
-            giu(0, x, y)
-            repeat(5) {
-                avanza(ISTANTE)
-                muovi(0, x, y - (it + 1) * caso.nextFloat() * 60)
-            }
-            su(0, x, y - caso.nextFloat() * 300)
-            passa(0.5f)
-        }
-        else -> if (gioco.modo == Modo.A_TURNO) toccoACaso(caso) else mossaACaso(caso)
-    }
 
     @Test
     fun `ogni gioco, giocato con le dita, finisce in classifica`() {

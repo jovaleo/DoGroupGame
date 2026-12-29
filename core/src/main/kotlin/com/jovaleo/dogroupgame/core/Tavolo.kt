@@ -45,10 +45,20 @@ class Tavolo(
     var orologio = 0.0
         private set
 
-    /** Un telefono lento salta qualche immagine: quello che si muove non deve saltare con lui. */
+    /** Fin dove è già andata avanti la schermata. */
+    private var visto = 0.0
+
+    /**
+     * Un telefono lento salta qualche immagine: quello che si muove non deve saltare con lui. I secondi
+     * possono anche essere meno di zero, perché un tocco può arrivare dopo un'immagine più recente di
+     * lui: l'orologio torna a quando il dito ha toccato, e quello che si muove aspetta. Se non è passato
+     * niente non si muove niente, e due dita nello stesso istante restano insieme.
+     */
     fun avanza(secondi: Float) {
-        orologio += secondi.coerceAtLeast(0f)
-        schermata.avanza(secondi.coerceIn(0f, 0.05f))
+        orologio += secondi
+        if (orologio <= visto) return
+        schermata.avanza((orologio - visto).toFloat().coerceAtMost(0.05f))
+        visto = orologio
     }
 
     fun giu(dito: Int, x: Float, y: Float) {

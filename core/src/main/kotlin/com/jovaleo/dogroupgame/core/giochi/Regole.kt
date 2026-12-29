@@ -199,6 +199,9 @@ open class GaraDiCarte<D, T>(
     var preso: Int? = null
         private set
 
+    /** Chi ha toccato la carta giusta in questo istante. */
+    private val pronti = mutableSetOf<Int>()
+
     // Non si sa quando esce: chi tocca a caso prima del tempo non ci guadagna.
     private var resta = attesa()
 
@@ -209,31 +212,37 @@ open class GaraDiCarte<D, T>(
     /** Finita davvero: anche l'ultima carta presa si è vista abbastanza. */
     val finita get() = vincitore != null && resta <= 0
 
-    /** Vero se la carta è giusta, falso se è sbagliata, niente se il tocco non vale. */
+    /**
+     * Vero se la carta è giusta, falso se è sbagliata, niente se il tocco non vale. Il punto lo dà
+     * [avanza]: tra due dita nello stesso istante sceglie il caso, e non il telefono.
+     */
     fun tocca(chi: Int, carta: T): Boolean? {
-        if (!uscita || svelata || errori[chi] != null) return null
-        val giusta = carta == mano.giusta
-        if (giusta) {
-            preso = chi
-            punti[chi]++
-        } else {
-            errori[chi] = carta
-        }
+        if (!uscita || svelata || errori[chi] != null || chi in pronti) return null
+        if (carta == mano.giusta) return pronti.add(chi)
+        errori[chi] = carta
         if (svelata) resta = PAUSA
-        return giusta
+        return false
     }
 
-    /** Restituisce vero quando esce una domanda nuova. */
-    fun avanza(secondi: Float): Boolean {
-        if (finita || uscita && !svelata) return false
+    enum class Evento { DOMANDA, PRESA }
+
+    fun avanza(secondi: Float): Evento? {
+        if (finita) return null
+        if (pronti.isNotEmpty()) {
+            preso = pronti.random(caso).also { punti[it]++ }
+            pronti.clear()
+            resta = PAUSA
+            return Evento.PRESA
+        }
+        if (uscita && !svelata) return null
         resta -= secondi
-        if (resta > 0) return false
+        if (resta > 0) return null
         if (!uscita) {
             uscita = true
-            return true
+            return Evento.DOMANDA
         }
         if (vincitore == null) nuovoTurno()
-        return false
+        return null
     }
 
     private fun nuovoTurno() {

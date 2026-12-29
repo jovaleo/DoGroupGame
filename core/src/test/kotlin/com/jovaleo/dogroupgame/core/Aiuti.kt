@@ -108,6 +108,35 @@ fun Tavolo.mossaACaso(caso: Random) {
     }
 }
 
+/** Una mossa a caso, tranne dove a caso non si finirebbe mai. */
+fun Tavolo.mossa(gioco: Gioco, caso: Random) = when (gioco) {
+    // Chi non si ferma con la stella torna sempre alla partenza.
+    Gioco.STELLA -> {
+        val via = legge("Via!") != null
+        zone(giocatori, misure.l, misure.a).forEachIndexed { i, z -> if (via) giu(i, z.cx, z.cy) else su(i, z.cx, z.cy) }
+        avanza(ISTANTE)
+    }
+    // Più in basso c'è il pulsante per annullare: a caso si disferebbe più di quanto si fa.
+    Gioco.QUADRATINI -> tocca(caso.nextFloat() * misure.l, caso.nextFloat() * (misure.a - misure.sotto - 90))
+    // Si tira il dado, poi si tocca il percorso finché non si trova una pedina.
+    Gioco.LUDO -> {
+        if (legge("Tira!") != null) toccaScritta("Tira!") else tocca(caso.nextFloat() * misure.l, misure.a * (0.2f + 0.8f * caso.nextFloat()))
+        passa(0.3f)
+    }
+    Gioco.BOCCE -> {
+        val x = caso.nextFloat() * misure.l
+        val y = misure.a - misure.sotto - 100
+        giu(0, x, y)
+        repeat(5) {
+            avanza(ISTANTE)
+            muovi(0, x, y - (it + 1) * caso.nextFloat() * 60)
+        }
+        su(0, x, y - caso.nextFloat() * 300)
+        passa(0.5f)
+    }
+    else -> if (gioco.modo == Modo.A_TURNO) toccoACaso(caso) else mossaACaso(caso)
+}
+
 /** Un tocco intero, su una scritta o in un punto qualunque: a turno si gioca così, con i pulsanti. */
 fun Tavolo.toccoACaso(caso: Random) {
     val scritta = if (caso.nextBoolean()) TelaScritte().also { disegna(it) }.scritte.random(caso).area else null

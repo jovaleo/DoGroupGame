@@ -865,8 +865,23 @@ class TrovaSimboloTest {
         assertEquals(false, gara.tocca(0, gara.carte[0].first { it != mira }))
         assertNull(gara.tocca(0, mira))
         assertEquals(true, gara.tocca(1, mira))
+        assertEquals(GaraDiCarte.Evento.PRESA, gara.avanza(ISTANTE))
         assertNull(gara.tocca(2, mira))
         assertEquals(listOf(0, 1, 0), gara.punti.toList())
+    }
+
+    @Test
+    fun `tra due dita nello stesso istante sceglie il caso, e non il telefono`() {
+        val vinti = IntArray(3)
+        repeat(600) { seme ->
+            val gara = TrovaSimbolo(3, Random(seme))
+            gara.esce()
+            for (chi in 0..2) gara.tocca(chi, gara.giusta!!)
+            gara.avanza(ISTANTE)
+            assertEquals("il punto è uno solo", 1, gara.punti.sum())
+            vinti[gara.preso!!]++
+        }
+        assertTrue("${vinti.toList()}", vinti.all { it in 150..250 })
     }
 
     @Test
@@ -876,6 +891,7 @@ class TrovaSimboloTest {
             assertNull(gara.vincitore)
             gara.esce()
             gara.tocca(1, gara.giusta!!)
+            gara.avanza(ISTANTE)
         }
         assertEquals(1, gara.vincitore)
         assertFalse(gara.finita)
