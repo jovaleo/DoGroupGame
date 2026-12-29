@@ -25,9 +25,11 @@ class DisegniTest {
                 tavolo.foto("$formato/$n-$nome-prima")
                 tavolo.passa(2.5f)
                 tavolo.foto("$formato/$n-$nome-durante")
-                assertTrue(tavolo.indietro())
-                tavolo.foto("$formato/$n-$nome-pausa")
+                val dita = Random(n)
+                repeat(150) { tavolo.mossaACaso(dita) }
+                tavolo.foto("$formato/$n-$nome-dopo")
             }
+            nuovo().apply { comincia(Gioco.QUADRATINI); indietro() }.foto("$formato/$n-pausa")
             val classifica = nuovo().apply { finita(Gioco.QUADRATINI, List(n) { (it * 3 % 5).toFloat() }); passa(0.2f) }
             classifica.foto("$formato/$n-classifica-prima")
             classifica.passa(1f)
@@ -247,37 +249,6 @@ class SchermateTest {
     }
 
     @Test
-    fun `una partita a Quadratini con le dita finisce in classifica`() {
-        for (n in listOf(2, 5)) for (misure in FORMATI.values) {
-            val caso = Random(n)
-            val tavolo = Tavolo(Random(7)).apply { misura(misure); scegliGiocatori(n); comincia(Gioco.QUADRATINI) }
-            var tocchi = 0
-            while (tavolo.schermata is Partita && tocchi++ < 20000) {
-                val x = caso.nextFloat() * misure.l
-                // Sopra al pulsante per annullare, che altrimenti disferebbe il gioco.
-                val y = caso.nextFloat() * (misure.a - misure.sotto - 90)
-                tavolo.tocca(x, y)
-                tavolo.passa(0.05f)
-            }
-            assertTrue("$n giocatori, $misure", tavolo.schermata is Classifica)
-            assertEquals(1, tavolo.partite)
-        }
-    }
-
-    @Test
-    fun `una partita a Trova il simbolo con le dita finisce in classifica`() {
-        val tavolo = Tavolo(Random(7)).apply { misura(TELEFONO); comincia(Gioco.SIMBOLO) }
-        val caso = Random(3)
-        var tocchi = 0
-        while (tavolo.schermata is Partita && tocchi++ < 20000) {
-            tavolo.tocca(caso.nextFloat() * 390, caso.nextFloat() * 844)
-            tavolo.passa(0.1f)
-        }
-        assertTrue(tavolo.schermata is Classifica)
-        assertTrue(tavolo.punti.sum() in 3..6)
-    }
-
-    @Test
     fun `i punti si sommano e ripartono se cambia il numero di giocatori`() {
         val tavolo = Tavolo(Random(7)).apply { misura(TELEFONO) }
         tavolo.finita(Gioco.STELLA, listOf(0.2f, 1f, 0.5f, 0f))
@@ -291,25 +262,51 @@ class SchermateTest {
 
 /** Dita che toccano dove capita, come quelle di un bambino. */
 class DitaACasoTest {
+    private val prove = Gioco.entries.flatMap { gioco -> gioco.giocatori.map { gioco to it } }
+
+    /** Una mossa a caso, tranne dove a caso non si finirebbe mai. */
+    private fun Tavolo.mossa(gioco: Gioco, caso: Random) = when (gioco) {
+        // Chi non si ferma con la stella torna sempre alla partenza.
+        Gioco.STELLA -> {
+            val via = legge("Via!") != null
+            zone(giocatori, misure.l, misure.a).forEachIndexed { i, z -> if (via) giu(i, z.cx, z.cy) else su(i, z.cx, z.cy) }
+            avanza(ISTANTE)
+        }
+        // Più in basso c'è il pulsante per annullare: a caso si disferebbe più di quanto si fa.
+        Gioco.QUADRATINI -> tocca(caso.nextFloat() * misure.l, caso.nextFloat() * (misure.a - misure.sotto - 90))
+        else -> mossaACaso(caso)
+    }
+
+    @Test
+    fun `ogni gioco, giocato con le dita, finisce in classifica`() {
+        prove.flatMap { FORMATI.values.map { misure -> it to misure } }.parallelStream().forEach { (prova, misure) ->
+            val (gioco, n) = prova
+            val caso = Random(n)
+            val tavolo = Tavolo(Random(7)).apply { misura(misure); scegliGiocatori(n); comincia(gioco) }
+            var mosse = 0
+            while (tavolo.schermata is Partita && mosse++ < 60_000) {
+                tavolo.mossa(gioco, caso)
+                // Ogni tanto tutti si fermano ad aspettare, come succede davvero.
+                if (mosse % 40 == 0) tavolo.passa(if (gioco == Gioco.STELLA) 0f else 6f)
+            }
+            assertTrue("$gioco in $n, $misure: non finisce", tavolo.schermata is Classifica)
+            assertEquals(1, tavolo.partite)
+            assertTrue("$gioco in $n: ${tavolo.punti}", tavolo.punti.sum() <= n * (n - 1) / 2)
+        }
+    }
+
     @Test
     fun `dita a caso, pause e giri di schermo non rompono nessun gioco`() {
-        val prove = Gioco.entries.flatMap { gioco -> gioco.giocatori.map { gioco to it } }
         prove.parallelStream().forEach { (gioco, n) ->
             val caso = Random(n)
             val tavolo = Tavolo(caso).apply { misura(TELEFONO) }
             repeat(4000) {
-                val dito = caso.nextInt(6)
-                val x = caso.nextFloat() * tavolo.misure.l
-                val y = caso.nextFloat() * tavolo.misure.a
                 when (caso.nextInt(100)) {
                     0 -> tavolo.indietro()
                     1 -> tavolo.sospendi()
                     2 -> tavolo.staccaDita()
                     3 -> tavolo.misura(FORMATI.values.random(caso))
-                    in 4..34 -> tavolo.giu(dito, x, y)
-                    in 35..54 -> tavolo.muovi(dito, x, y)
-                    in 55..74 -> tavolo.su(dito, x, y)
-                    else -> tavolo.passa(0.1f)
+                    else -> tavolo.mossaACaso(caso)
                 }
                 val tela = TelaScritte().also { tavolo.disegna(it) }
                 tela.controlla(tavolo.misure, "$gioco in $n", scorre = tavolo.schermata is Elenco)

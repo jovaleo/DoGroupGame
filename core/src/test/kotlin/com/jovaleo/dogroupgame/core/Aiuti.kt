@@ -2,7 +2,10 @@ package com.jovaleo.dogroupgame.core
 
 import org.junit.Assert.assertTrue
 import java.io.File
+import javax.imageio.IIOImage
 import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+import kotlin.random.Random
 
 // Quello che serve a tutte le prove che giocano con le dita e guardano le schermate.
 
@@ -29,12 +32,20 @@ fun Tavolo.tocca(x: Float, y: Float, dito: Int = 0) {
  * Se la schermata [scorre], in alto e in basso le scritte possono uscire.
  */
 fun Tavolo.foto(nome: String, scorre: Boolean = false): TelaImmagine {
-    val tela = TelaImmagine(misure)
+    // Quelle dei tablet sono già grandi così.
+    val tela = TelaImmagine(misure, ingrandita = if (misure.l > 400) 1f else 2f)
     disegna(tela)
     tela.controlla(misure, nome, scorre)
     val file = File("build/schermate/$nome.png")
     file.parentFile.mkdirs()
-    ImageIO.write(tela.immagine, "png", file)
+    // Le immagini sono centinaia: si stringono poco, così le prove durano meno.
+    val penna = ImageIO.getImageWritersByFormatName("png").next()
+    val poco = penna.defaultWriteParam.apply { compressionMode = ImageWriteParam.MODE_EXPLICIT; compressionQuality = 0.9f }
+    ImageIO.createImageOutputStream(file.apply { delete() }).use {
+        penna.output = it
+        penna.write(null, IIOImage(tela.immagine, null, null), poco)
+    }
+    penna.dispose()
     return tela
 }
 
@@ -73,6 +84,20 @@ fun Tavolo.siedono() {
     zone(giocatori, misure.l, misure.a).forEachIndexed { i, z -> giu(i, z.cx, z.cy) }
     passa(1f)
     zone(giocatori, misure.l, misure.a).forEachIndexed { i, z -> su(i, z.cx, z.cy) }
+}
+
+/** Un dito fa una cosa qualunque in un punto qualunque, oppure passa un momento. */
+fun Tavolo.mossaACaso(caso: Random) {
+    val dito = caso.nextInt(6)
+    val x = caso.nextFloat() * misure.l
+    val y = caso.nextFloat() * misure.a
+    when (caso.nextInt(100)) {
+        in 0..19 -> tocca(x, y, dito)
+        in 20..39 -> giu(dito, x, y)
+        in 40..54 -> muovi(dito, x, y)
+        in 55..74 -> su(dito, x, y)
+        else -> passa(0.1f)
+    }
 }
 
 fun Tavolo.finoA(testo: String) {

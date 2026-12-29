@@ -89,7 +89,7 @@ open class TelaScritte : Tela {
 }
 
 /** Disegna le schermate su un'immagine: si guardano senza telefono. */
-class TelaImmagine(misure: Misure, ingrandita: Float = 2f) : TelaScritte() {
+class TelaImmagine(misure: Misure, ingrandita: Float) : TelaScritte() {
     val immagine = BufferedImage(
         (misure.l * ingrandita).toInt(), (misure.a * ingrandita).toInt(), BufferedImage.TYPE_INT_RGB,
     )
