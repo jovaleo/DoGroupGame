@@ -58,6 +58,14 @@ fun TelaScritte.controlla(misure: Misure, nome: String, scorre: Boolean = false)
     }
 }
 
+/** Nessuna scritta finisce sopra un'altra. */
+fun TelaScritte.separate(nome: String) {
+    for (i in scritte.indices) for (j in 0 until i) {
+        val sopra = scritte[i].area.createIntersection(scritte[j].area)
+        assertTrue("$nome: «${scritte[i].testo}» sta sopra «${scritte[j].testo}»", sopra.width <= 2 || sopra.height <= 2)
+    }
+}
+
 fun Tavolo.legge(testo: String) = TelaScritte().also { disegna(it) }.scritte.firstOrNull { it.testo == testo }
 
 fun Tavolo.scritte() = TelaScritte().also { disegna(it) }.scritte.map { it.testo }

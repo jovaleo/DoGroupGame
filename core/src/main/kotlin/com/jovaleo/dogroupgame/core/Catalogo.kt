@@ -3,6 +3,7 @@ package com.jovaleo.dogroupgame.core
 import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
+import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
 import com.jovaleo.dogroupgame.core.giochi.PartitaRiflessi
 import com.jovaleo.dogroupgame.core.giochi.PartitaSimbolo
@@ -33,6 +34,10 @@ enum class Gioco(
     STELLA(
         "Un, due, tre, stella", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
         "Tieni premuto per avanzare. Quando esce la stella, stacca il dito.", ::PartitaStella,
+    ),
+    QUIZ(
+        "Quiz a prenotazione", setOf(2, 3, 4, 5, 6), Modo.SCHERMO_DIVISO,
+        "Sai la risposta? Prenotati per primo. Se sbagli, tocca agli altri.", ::PartitaQuiz,
     ),
     SIMBOLO(
         "Trova il simbolo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,

@@ -304,6 +304,133 @@ class ColoreGiusto(giocatori: Int, caso: Random) : GaraDiCarte<Tinta, Tinta>(gio
     Mano(quattro.first { it != giusta }, giusta, quattro)
 })
 
+/**
+ * Quiz: la domanda è per tutti, ma risponde solo chi si prenota per primo. Se sbaglia, o se ci pensa
+ * troppo, per quella domanda è fuori e tocca agli altri.
+ */
+class Quiz(val giocatori: Int, private val caso: Random, private val pesca: () -> Domanda) {
+    enum class Fase { ATTESA, LETTURA, RISPOSTA, SVELATA }
+
+    enum class Evento { DOMANDA, PRENOTATO, SCADUTO, SVELATA }
+
+    var fase = Fase.ATTESA
+        private set
+    lateinit var domanda: Domanda
+        private set
+    var risposte: List<String> = emptyList()
+        private set
+
+    /** Le risposte già provate, e sbagliate. */
+    val scartate = mutableSetOf<String>()
+
+    enum class Errore { SBAGLIATA, SCADUTA }
+
+    /** Perché ognuno è fuori da questa domanda, o niente se è ancora in gara. */
+    val fuori = arrayOfNulls<Errore>(giocatori)
+    val punti = IntArray(giocatori)
+
+    /** Chi si è prenotato, e a risposta svelata chi ha indovinato. */
+    var tocca: Int? = null
+        private set
+    private val prenotati = mutableSetOf<Int>()
+    private var durata = 0f
+    private var resta = 0f
+
+    /** Quanto manca alla fine della fase, da 1 a 0. */
+    val tempo get() = (resta / durata).coerceIn(0f, 1f)
+    val vincitore: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    /** Finita davvero: anche l'ultima risposta si è vista abbastanza. */
+    val finita get() = vincitore != null && resta <= 0
+
+    init {
+        nuova()
+    }
+
+    /** Vero se la prenotazione vale. Tra due dita nello stesso istante sceglie il caso. */
+    fun prenota(chi: Int): Boolean {
+        if (fase != Fase.LETTURA || fuori[chi] != null) return false
+        prenotati += chi
+        return true
+    }
+
+    /** Vero se è giusta, falso se è sbagliata, niente se non tocca a lui o è già stata provata. */
+    fun rispondi(chi: Int, risposta: String): Boolean? {
+        // Subito dopo la prenotazione può arrivare un secondo tocco sullo stesso punto.
+        if (fase != Fase.RISPOSTA || chi != tocca || risposta in scartate || durata - resta < CALMA) return null
+        if (risposta == domanda.giusta) {
+            punti[chi]++
+            passa(Fase.SVELATA, SVELATA)
+            return true
+        }
+        scartate += risposta
+        esce(Errore.SBAGLIATA)
+        return false
+    }
+
+    fun avanza(secondi: Float): Evento? {
+        if (finita) return null
+        if (prenotati.isNotEmpty()) {
+            tocca = prenotati.random(caso)
+            passa(Fase.RISPOSTA, RISPOSTA)
+            return Evento.PRENOTATO
+        }
+        resta -= secondi
+        if (resta > 0) return null
+        when (fase) {
+            Fase.ATTESA -> {
+                passa(Fase.LETTURA, LETTURA)
+                return Evento.DOMANDA
+            }
+            Fase.LETTURA -> {
+                passa(Fase.SVELATA, SVELATA)
+                return Evento.SVELATA
+            }
+            Fase.RISPOSTA -> {
+                esce(Errore.SCADUTA)
+                return Evento.SCADUTO
+            }
+            Fase.SVELATA -> if (vincitore == null) nuova()
+        }
+        return null
+    }
+
+    /** Chi rispondeva è fuori. Se non può più rispondere nessuno, o resta solo quella giusta, si svela. */
+    private fun esce(perche: Errore) {
+        fuori[tocca!!] = perche
+        tocca = null
+        if (fuori.all { it != null } || scartate.size == domanda.sbagliate.size) passa(Fase.SVELATA, SVELATA) else passa(Fase.LETTURA, RILETTURA)
+    }
+
+    private fun passa(nuova: Fase, quanto: Float) {
+        fase = nuova
+        durata = quanto
+        resta = quanto
+        prenotati.clear()
+    }
+
+    private fun nuova() {
+        domanda = pesca()
+        risposte = (domanda.sbagliate + domanda.giusta).shuffled(caso)
+        scartate.clear()
+        fuori.fill(null)
+        tocca = null
+        passa(Fase.ATTESA, ATTESA)
+    }
+
+    companion object {
+        const val TRAGUARDO = 5
+        const val ATTESA = 1.3f
+        const val LETTURA = 15f
+
+        /** Dopo un errore la domanda è già stata letta. */
+        const val RILETTURA = 8f
+        const val RISPOSTA = 7f
+        const val CALMA = 0.35f
+        const val SVELATA = 2.8f
+    }
+}
+
 /** Racchette: due squadre, una sopra e una sotto, e una pallina che va sempre più forte. */
 class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso: Random) {
     /** Il centro di ogni racchetta, da sinistra. */

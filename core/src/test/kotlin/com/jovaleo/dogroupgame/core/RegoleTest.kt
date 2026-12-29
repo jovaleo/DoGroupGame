@@ -2,9 +2,12 @@ package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.CalcoloLampo
 import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
+import com.jovaleo.dogroupgame.core.giochi.DOMANDE
+import com.jovaleo.dogroupgame.core.giochi.Domanda
 import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
+import com.jovaleo.dogroupgame.core.giochi.Quiz
 import com.jovaleo.dogroupgame.core.giochi.Racchette
 import com.jovaleo.dogroupgame.core.giochi.Riflessi
 import com.jovaleo.dogroupgame.core.giochi.Stella
@@ -202,6 +205,114 @@ class StellaTest {
             assertTrue(gara.strada[1] < 1f)
             assertTrue("dura $secondi secondi", secondi in 8f..40f)
         }
+    }
+}
+
+class QuizTest {
+    private fun quiz(giocatori: Int, seme: Int = 1) = Quiz(giocatori, Random(seme)) { Domanda("Quanto fa due più due?", "4", listOf("3", "5")) }
+
+    private fun Quiz.fino(fase: Quiz.Fase) {
+        repeat(60 * 30) { if (this.fase != fase) avanza(ISTANTE) }
+        assertEquals(fase, this.fase)
+    }
+
+    /** Si prenota e aspetta il momento in cui la risposta vale. */
+    private fun Quiz.siPrenota(chi: Int) {
+        fino(Quiz.Fase.LETTURA)
+        assertTrue(prenota(chi))
+        repeat(30) { avanza(ISTANTE) }
+        assertEquals(chi, tocca)
+    }
+
+    @Test
+    fun `risponde solo chi si è prenotato, e se indovina prende il punto`() {
+        val gara = quiz(3)
+        assertFalse("la domanda non è ancora uscita", gara.prenota(0))
+        gara.siPrenota(1)
+        assertFalse("è tardi", gara.prenota(2))
+        assertNull(gara.rispondi(2, "4"))
+        assertEquals(true, gara.rispondi(1, "4"))
+        assertEquals(Quiz.Fase.SVELATA, gara.fase)
+        assertEquals(listOf(0, 1, 0), gara.punti.toList())
+        gara.fino(Quiz.Fase.LETTURA)
+        assertTrue(gara.fuori.all { it == null })
+    }
+
+    @Test
+    fun `chi sbaglia o ci pensa troppo è fuori, e tocca agli altri`() {
+        val gara = quiz(4)
+        gara.siPrenota(0)
+        assertEquals(false, gara.rispondi(0, "3"))
+        assertEquals(Quiz.Fase.LETTURA, gara.fase)
+        assertFalse(gara.prenota(0))
+        gara.siPrenota(1)
+        assertNull("quella è già stata provata", gara.rispondi(1, "3"))
+        gara.fino(Quiz.Fase.LETTURA)
+        assertEquals(Quiz.Errore.SCADUTA, gara.fuori[1])
+        gara.siPrenota(2)
+        assertEquals(false, gara.rispondi(2, "5"))
+        assertEquals("resta solo quella giusta", Quiz.Fase.SVELATA, gara.fase)
+        assertNull(gara.tocca)
+        assertEquals(0, gara.punti.sum())
+    }
+
+    @Test
+    fun `un secondo tocco subito dopo la prenotazione non è una risposta`() {
+        val gara = quiz(2)
+        gara.fino(Quiz.Fase.LETTURA)
+        gara.prenota(0)
+        gara.avanza(ISTANTE)
+        assertNull(gara.rispondi(0, "3"))
+        assertEquals(Quiz.Fase.RISPOSTA, gara.fase)
+    }
+
+    @Test
+    fun `tra due dita nello stesso istante sceglie il caso`() {
+        val primi = (0 until 400).map { seme ->
+            val gara = quiz(2, seme)
+            gara.fino(Quiz.Fase.LETTURA)
+            gara.prenota(0)
+            gara.prenota(1)
+            gara.avanza(ISTANTE)
+            gara.tocca!!
+        }
+        assertTrue(primi.sum() in 150..250)
+    }
+
+    @Test
+    fun `se nessuno la sa si svela, e si vince a cinque`() {
+        val gara = quiz(2)
+        gara.fino(Quiz.Fase.LETTURA)
+        gara.fino(Quiz.Fase.SVELATA)
+        repeat(5) {
+            assertFalse(gara.finita)
+            gara.siPrenota(1)
+            gara.rispondi(1, "4")
+        }
+        assertEquals(1, gara.vincitore)
+        repeat(200) { gara.avanza(ISTANTE) }
+        assertTrue(gara.finita)
+    }
+}
+
+class DomandeTest {
+    @Test
+    fun `ogni domanda ha tre risposte diverse e nessuna si ripete`() {
+        assertTrue(DOMANDE.size > 250)
+        assertEquals(DOMANDE.size, DOMANDE.map { it.testo }.toSet().size)
+        for (d in DOMANDE) {
+            assertEquals("$d", 3, (d.sbagliate + d.giusta).toSet().size)
+            assertTrue("$d", (d.testo.endsWith("?") && d.testo.length <= 60) && (d.sbagliate + d.giusta).all { it.length in 1..19 })
+        }
+    }
+
+    @Test
+    fun `per tutta la serata non ne esce una due volte`() {
+        val tavolo = Tavolo(Random(3))
+        val uscite = List(DOMANDE.size) { tavolo.pesca(DOMANDE) }
+        assertEquals(DOMANDE.toSet(), uscite.toSet())
+        assertTrue("finite, si ricomincia", tavolo.pesca(DOMANDE) in DOMANDE)
+        assertEquals("gli altri mazzi non c'entrano", 7, tavolo.pesca(listOf(7)))
     }
 }
 

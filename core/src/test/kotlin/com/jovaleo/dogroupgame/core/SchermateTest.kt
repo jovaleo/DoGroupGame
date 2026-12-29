@@ -1,5 +1,6 @@
 package com.jovaleo.dogroupgame.core
 
+import com.jovaleo.dogroupgame.core.giochi.DOMANDE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,12 +23,12 @@ class DisegniTest {
                 val nome = gioco.name.lowercase()
                 if (gioco.modo == Modo.SCHERMO_DIVISO) nuovo().apply { vai(Posti(this, gioco)) }.foto("$formato/$n-$nome-posti")
                 val tavolo = nuovo().apply { comincia(gioco) }
-                tavolo.foto("$formato/$n-$nome-prima")
+                tavolo.foto("$formato/$n-$nome-prima").separate("$formato/$n-$nome-prima")
                 tavolo.passa(2.5f)
-                tavolo.foto("$formato/$n-$nome-durante")
+                tavolo.foto("$formato/$n-$nome-durante").separate("$formato/$n-$nome-durante")
                 val dita = Random(n)
                 repeat(150) { tavolo.mossaACaso(dita) }
-                tavolo.foto("$formato/$n-$nome-dopo")
+                tavolo.foto("$formato/$n-$nome-dopo").separate("$formato/$n-$nome-dopo")
             }
             nuovo().apply { comincia(Gioco.QUADRATINI); indietro() }.foto("$formato/$n-pausa")
             val classifica = nuovo().apply { finita(Gioco.QUADRATINI, List(n) { (it * 3 % 5).toFloat() }); passa(0.2f) }
@@ -246,6 +247,22 @@ class SchermateTest {
         tavolo.vai(Posti(tavolo, Gioco.STELLA))
         tavolo.sospendi()
         assertTrue(tavolo.schermata is Posti)
+    }
+
+    @Test
+    fun `ogni domanda del quiz sta sopra al pulsante, anche nelle zone più piccole`() {
+        FORMATI.flatMap { (formato, misure) -> listOf(2, 4, 6).map { Triple(formato, misure, it) } }.parallelStream().forEach { (formato, misure, n) ->
+            // A ogni partita esce una domanda nuova: con tante partite quante sono le domande escono tutte.
+            val tavolo = Tavolo(Random(n)).apply { misura(misure); scegliGiocatori(n) }
+            repeat(DOMANDE.size) {
+                tavolo.comincia(Gioco.QUIZ)
+                tavolo.passa(1.5f)
+                val tela = TelaScritte().also { tavolo.disegna(it) }
+                assertEquals(n, tela.scritte.count { it.testo == "La so!" })
+                tela.controlla(misure, "$formato/$n")
+                tela.separate("$formato/$n")
+            }
+        }
     }
 
     @Test

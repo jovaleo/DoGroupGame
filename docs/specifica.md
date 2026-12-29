@@ -68,7 +68,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Sumo | 2–4 | Un solo pulsante: il personaggio gira su sé stesso e al tocco si lancia. Vince chi resta sulla pedana | Da fare, con [bozza](bozze/sumo.png) |
 | Salta l'ostacolo | 2–4 | Un tocco per saltare, sempre più veloce. Vince l'ultimo in piedi | Da fare |
 | Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte | Da fare |
-| Quiz a prenotazione | 2–6 | La domanda è in ogni zona; risponde chi si prenota per primo, e se sbaglia passa agli altri | Da fare |
+| Quiz a prenotazione | 2–6 | La domanda è in ogni zona; risponde tra tre risposte chi si prenota per primo, e se sbaglia passa agli altri. Mentre uno risponde la domanda non si vede. Vince chi arriva a 5 | Fatto |
 | Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto tra i suoi quattro; vince chi arriva a 5 | Fatto |
 | Colore giusto | 2–4 | Una parola come «blu» scritta in un altro colore: si tocca il colore, non la parola; vince chi arriva a 5 | Fatto |
 | Scie | 2–4 | Ognuno guida una linea che non si ferma, con due pulsanti. Chi tocca una scia è fuori | Da fare |

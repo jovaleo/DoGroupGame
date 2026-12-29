@@ -28,6 +28,9 @@ class Tavolo(
     /** Dove sono adesso le dita sullo schermo. */
     private val dita = mutableMapOf<Int, Punto>()
 
+    /** Le domande e le parole uscite finora. */
+    private val uscite = mutableSetOf<Any>()
+
     val inMovimento get() = schermata.inMovimento
 
     fun misura(nuove: Misure) {
@@ -93,6 +96,12 @@ class Tavolo(
     }
 
     fun pausa(partita: Partita) = vai(Pausa(this, partita))
+
+    /** Una a caso, tra quelle che non sono ancora uscite: per tutta la serata non se ne ripete nessuna finché ce ne sono. */
+    fun <T : Any> pesca(mazzo: List<T>): T {
+        if (uscite.containsAll(mazzo)) uscite.removeAll(mazzo.toSet())
+        return mazzo.filter { it !in uscite }.random(caso).also { uscite.add(it) }
+    }
 
     fun finita(gioco: Gioco, risultati: List<Float>) {
         val guadagnati = Equita.punti(risultati)

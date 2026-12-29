@@ -46,6 +46,10 @@ fun Tela.copertina(gioco: Gioco) {
             pedina(Giocatore.FIORE, 55f, 80f, 30f)
             stella(133f, 53f, 30f, ink, 8f)
         }
+        Gioco.QUIZ -> incorniciata(Colori.VIOLA_SCURO) {
+            for (g in 0..3) cerchio(if (g % 2 == 0) 17f else 152f, if (g < 2) 17f else 87f, 25f, Giocatore.entries[g].colore)
+            scritta("?", 84f, 50f, 78f, Colori.BIANCO, Carattere.TITOLO)
+        }
         Gioco.SIMBOLO -> incorniciata(Colori.CREMA) {
             val sei = listOf(Simbolo.LUNA, Simbolo.CUORE, Simbolo.GOCCIA, Simbolo.FULMINE, Simbolo.OMBRELLO, Simbolo.CASA)
             cerchio(84f, 78f, 22f, Colori.ARANCIO)
