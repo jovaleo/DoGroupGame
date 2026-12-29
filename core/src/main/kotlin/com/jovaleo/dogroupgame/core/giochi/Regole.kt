@@ -11,6 +11,92 @@ import kotlin.random.Random
 
 // Le regole dei giochi, senza disegni: si provano da sole nei test.
 
+/** Riflessi: lo schermo diventa verde quando nessuno se lo aspetta, e il punto va a chi tocca per primo. */
+class Riflessi(val giocatori: Int, private val caso: Random) {
+    /** Vero da quando lo schermo è verde finché non comincia un altro turno. */
+    var verde = false
+        private set
+
+    /** Chi ha toccato prima del verde: per questo turno è fuori. */
+    val fuori = BooleanArray(giocatori)
+    val punti = IntArray(giocatori)
+
+    /** Chi ha preso il punto. Due dita nello stesso istante lo prendono insieme: non sceglie il telefono. */
+    var primi: Set<Int> = emptySet()
+        private set
+
+    /** I secondi passati tra il verde e il primo tocco. */
+    var tempo = 0f
+        private set
+    private val toccato = mutableSetOf<Int>()
+    private var daInizio = 0f
+    private var attesa = 0f
+    private var pausa = 0f
+
+    val vincitori get() = punti.indices.filter { punti[it] >= TRAGUARDO }
+
+    /** Finita davvero: anche l'ultimo turno si è visto abbastanza. */
+    val finita get() = vincitori.isNotEmpty() && pausa <= 0
+
+    init {
+        nuovoTurno()
+    }
+
+    /** Vero se ha toccato troppo presto, ed è fuori dal turno. */
+    fun tocca(chi: Int): Boolean {
+        if (pausa > 0 || fuori[chi] || finita) return false
+        if (verde) {
+            toccato += chi
+            return false
+        }
+        // Appena cominciato il turno arrivano ancora i tocchi di quello prima.
+        if (daInizio < CALMA) return false
+        fuori[chi] = true
+        if (fuori.all { it }) pausa = PAUSA
+        return true
+    }
+
+    enum class Evento { VERDE, PRESO }
+
+    fun avanza(secondi: Float): Evento? {
+        if (finita) return null
+        if (pausa > 0) {
+            pausa -= secondi
+            if (pausa <= 0 && vincitori.isEmpty()) nuovoTurno()
+            return null
+        }
+        if (!verde) {
+            daInizio += secondi
+            attesa -= secondi
+            if (attesa > 0) return null
+            verde = true
+            return Evento.VERDE
+        }
+        tempo += secondi
+        if (toccato.isEmpty()) return null
+        primi = toccato.toSet()
+        for (chi in primi) punti[chi]++
+        pausa = PAUSA
+        return Evento.PRESO
+    }
+
+    private fun nuovoTurno() {
+        verde = false
+        fuori.fill(false)
+        primi = emptySet()
+        toccato.clear()
+        tempo = 0f
+        daInizio = 0f
+        attesa = 1.6f + caso.nextFloat() * 3.6f
+    }
+
+    companion object {
+        const val TRAGUARDO = 5
+        const val PAUSA = 1.9f
+        const val CALMA = 0.5f
+    }
+}
+
 /** Un, due, tre, stella: chi tiene premuto avanza, ma quando esce la stella deve staccare il dito. */
 class Stella(val giocatori: Int, private val caso: Random) {
     /** Vero mentre si avanza, falso quando c'è la stella e bisogna stare fermi. */

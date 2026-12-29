@@ -64,7 +64,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Un, due, tre, stella | 2–4 | Si tiene premuto per avanzare; quando esce la stella chi non stacca torna alla partenza | Fatto |
 | Trova il simbolo | 2–4 | Tocca per primo, tra le sue sei carte, il simbolo al centro; vince chi arriva a 5 | Fatto |
 | Racchette | 2 o 4 | Una pallina e una racchetta a testa; vince chi arriva a 7. In quattro si gioca a coppie | Fatto |
-| Riflessi | 2–6 | Quando lo schermo diventa verde vince il primo che tocca; chi tocca prima è fuori dal turno | Da fare |
+| Riflessi | 2–6 | Quando lo schermo diventa verde prende il punto il primo che tocca; chi tocca prima è fuori dal turno. Vince chi arriva a 5 | Fatto |
 | Sumo | 2–4 | Un solo pulsante: il personaggio gira su sé stesso e al tocco si lancia. Vince chi resta sulla pedana | Da fare, con [bozza](bozze/sumo.png) |
 | Salta l'ostacolo | 2–4 | Un tocco per saltare, sempre più veloce. Vince l'ultimo in piedi | Da fare |
 | Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte | Da fare |

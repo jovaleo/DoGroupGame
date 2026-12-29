@@ -33,6 +33,12 @@ private inline fun Tela.incorniciata(fondo: Int, disegno: () -> Unit) {
 fun Tela.copertina(gioco: Gioco) {
     val ink = Colori.INCHIOSTRO
     when (gioco) {
+        Gioco.RIFLESSI -> incorniciata(ink) {
+            for (x in listOf(14f, 87f)) for (y in listOf(12f, 55f)) rettangolo(x, y, 68f, 38f, 9f, Colori.NOTTE)
+            rettangolo(87f, 55f, 68f, 38f, 9f, Colori.SEGNALE)
+            anello(121f, 74f, 14.5f, 3f, ink)
+            cerchio(121f, 74f, 9f, ink)
+        }
         Gioco.STELLA -> incorniciata(Colori.GIALLO) {
             for (y in listOf(24f, 52f, 80f)) linea(34f, y, 95f, y, 5f, ink, 12f)
             pedina(Giocatore.TONDO, 35f, 23f, 30f)

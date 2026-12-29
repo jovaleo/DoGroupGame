@@ -7,6 +7,12 @@ object Colori {
     val VELO = 0xB31B1730.toInt()
     val CREMA = 0xFFFFE9A6.toInt()
 
+    /** Uno scuro un po' più chiaro dell'inchiostro, per i riquadri che ci stanno sopra. */
+    val NOTTE = 0xFF3F3862.toInt()
+
+    /** Il verde del via: più acceso di quello di Fiore, che altrimenti lo vedrebbe peggio degli altri. */
+    val SEGNALE = 0xFF3DDB6E.toInt()
+
     val BLU = 0xFF2B50E0.toInt()
     val BLU_CHIARO = 0xFFC3D0FF.toInt()
     val BLU_SCURO = 0xFF1D39AD.toInt()

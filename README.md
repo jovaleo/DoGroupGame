@@ -15,6 +15,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 
 | Gioco | Giocatori | Come si gioca |
 | --- | --- | --- |
+| Riflessi | 2–6 | Tocca per primo quando lo schermo diventa verde. Chi tocca prima salta il turno. |
 | Un, due, tre, stella | 2–4 | Tieni premuto per avanzare e stacca il dito quando esce la stella: chi si muove torna alla partenza. |
 | Trova il simbolo | 2–4 | Tocca per primo, tra le tue carte, il simbolo che esce al centro. Vince chi arriva a 5. |
 | Racchette | 2 o 4 | Trascina il dito e respingi la pallina. Vince chi arriva a 7. |

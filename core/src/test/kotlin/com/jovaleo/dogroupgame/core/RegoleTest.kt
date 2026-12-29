@@ -3,6 +3,7 @@ package com.jovaleo.dogroupgame.core
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
 import com.jovaleo.dogroupgame.core.giochi.Racchette
+import com.jovaleo.dogroupgame.core.giochi.Riflessi
 import com.jovaleo.dogroupgame.core.giochi.Stella
 import com.jovaleo.dogroupgame.core.giochi.TrovaSimbolo
 import org.junit.Assert.assertEquals
@@ -61,6 +62,83 @@ class ZoneTest {
             assertEquals(z.altezza / 2, centro.y, 0.01f)
             assertTrue("$n: ${z.giocatore}", z.locale(195f, 422f).y < centro.y)
         }
+    }
+}
+
+class RiflessiTest {
+    private fun Riflessi.finoAlVerde(): Float {
+        var secondi = 0f
+        while (!verde || primi.isNotEmpty()) {
+            avanza(ISTANTE)
+            secondi += ISTANTE
+            check(secondi < 20) { "Il verde non arriva" }
+        }
+        return secondi
+    }
+
+    @Test
+    fun `prende il punto chi tocca per primo dopo il verde`() {
+        val gara = Riflessi(3, Random(2))
+        gara.finoAlVerde()
+        repeat(12) { assertNull(gara.avanza(ISTANTE)) }
+        gara.tocca(2)
+        assertEquals(Riflessi.Evento.PRESO, gara.avanza(ISTANTE))
+        gara.tocca(0)
+        gara.avanza(ISTANTE)
+        assertEquals(setOf(2), gara.primi)
+        assertEquals(listOf(0, 0, 1), gara.punti.toList())
+        assertEquals(0.2f, gara.tempo, 0.03f)
+    }
+
+    @Test
+    fun `due dita nello stesso istante prendono il punto insieme`() {
+        val gara = Riflessi(4, Random(2))
+        gara.finoAlVerde()
+        gara.tocca(3)
+        gara.tocca(1)
+        gara.avanza(ISTANTE)
+        assertEquals(setOf(1, 3), gara.primi)
+        assertEquals(listOf(0, 1, 0, 1), gara.punti.toList())
+    }
+
+    @Test
+    fun `chi tocca troppo presto salta il turno, e se lo fanno tutti si ricomincia`() {
+        val gara = Riflessi(2, Random(2))
+        assertFalse("i tocchi del turno prima non contano", gara.tocca(0))
+        repeat(40) { gara.avanza(ISTANTE) }
+        assertTrue(gara.tocca(0))
+        gara.finoAlVerde()
+        gara.tocca(0)
+        assertNull(gara.avanza(ISTANTE))
+        gara.tocca(1)
+        gara.avanza(ISTANTE)
+        assertEquals(listOf(0, 1), gara.punti.toList())
+        repeat(200) { if (gara.primi.isNotEmpty()) gara.avanza(ISTANTE) }
+        assertFalse("nel turno nuovo gioca di nuovo", gara.fuori[0])
+        repeat(40) { gara.avanza(ISTANTE) }
+        gara.tocca(0)
+        gara.tocca(1)
+        assertTrue(gara.fuori.all { it })
+        repeat(130) { gara.avanza(ISTANTE) }
+        assertFalse(gara.verde)
+        assertTrue(gara.fuori.none { it })
+        assertEquals(listOf(0, 1), gara.punti.toList())
+    }
+
+    @Test
+    fun `quando esce il verde non si indovina, e si vince a cinque`() {
+        val gara = Riflessi(2, Random(4))
+        val attese = mutableListOf<Float>()
+        while (!gara.finita) {
+            attese += gara.finoAlVerde()
+            gara.tocca(1)
+            gara.avanza(ISTANTE)
+            if (gara.vincitori.isNotEmpty()) repeat(130) { gara.avanza(ISTANTE) }
+        }
+        assertEquals(listOf(1), gara.vincitori)
+        assertEquals(5, gara.punti[1])
+        assertTrue("$attese", attese.max() - attese.min() > 1)
+        assertTrue("$attese", attese.min() > 1.5f)
     }
 }
 
