@@ -10,6 +10,7 @@ import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
 import com.jovaleo.dogroupgame.core.giochi.Quiz
 import com.jovaleo.dogroupgame.core.giochi.Racchette
 import com.jovaleo.dogroupgame.core.giochi.Riflessi
+import com.jovaleo.dogroupgame.core.giochi.Salta
 import com.jovaleo.dogroupgame.core.giochi.Stella
 import com.jovaleo.dogroupgame.core.giochi.Sumo
 import com.jovaleo.dogroupgame.core.giochi.TrovaSimbolo
@@ -296,6 +297,89 @@ class SumoTest {
             assertTrue("$n: ${vinte.toList()}", vinte.all { abs(it - attese) < attese * 0.4f })
         }
     }
+}
+
+class SaltaTest {
+    private fun Salta.finoAlVia() {
+        repeat(200) { if (avanza(ISTANTE) == Salta.Evento.VIA) return }
+        error("Il via non arriva")
+    }
+
+    /** Salta in modo da passare sul mezzo dell'ostacolo nel punto più alto. */
+    private fun Salta.gioca(chi: Int) {
+        val o = ostacoli.first { it.da + it.lungo > strada - Salta.MEZZO }
+        if ((o.da + o.lungo / 2 - strada) / velocita < Salta.DURATA / 2) salta(chi)
+    }
+
+    @Test
+    fun `prima del via non si salta, e in aria non si salta di nuovo`() {
+        val gara = Salta(2, Random(1))
+        assertFalse(gara.salta(0))
+        gara.finoAlVia()
+        assertTrue(gara.salta(0))
+        assertFalse(gara.salta(0))
+        gara.passa(Salta.DURATA / 2)
+        assertEquals(Salta.SALTO, gara.corridori[0].altezza, 1f)
+        assertEquals(0f, gara.corridori[1].altezza, 0f)
+        assertFalse("a mezz'aria un tocco non vale", gara.salta(0))
+        gara.passa(Salta.DURATA / 2 + ISTANTE)
+        assertEquals(null, gara.corridori[0].salto)
+    }
+
+    @Test
+    fun `un tocco appena prima di atterrare vale per il salto dopo`() {
+        val gara = Salta(2, Random(1))
+        gara.finoAlVia()
+        gara.salta(0)
+        gara.passa(Salta.DURATA - Salta.ANTICIPO / 2)
+        assertFalse(gara.salta(0))
+        gara.passa(Salta.ANTICIPO)
+        assertTrue(gara.corridori[0].altezza > 0)
+    }
+
+    @Test
+    fun `ogni ostacolo si può saltare, anche quando si va al massimo`() {
+        repeat(40) { seme ->
+            val gara = Salta(2, Random(seme))
+            repeat((90 / ISTANTE).toInt()) {
+                gara.gioca(0)
+                gara.gioca(1)
+                gara.avanza(ISTANTE)
+            }
+            assertEquals(Salta.MASSIMA, gara.velocita, 0f)
+            assertEquals("seme $seme", listOf(Salta.VITE, Salta.VITE), gara.corridori.map { it.vite })
+        }
+    }
+
+    @Test
+    fun `chi prende tre ostacoli è fuori, e chi resta vince`() {
+        val gara = Salta(3, Random(2))
+        // Il primo salta sempre, il secondo solo per i primi dieci secondi, il terzo mai.
+        var t = 0f
+        while (!gara.finita) {
+            gara.gioca(0)
+            if (t < 10) gara.gioca(1)
+            gara.avanza(ISTANTE)
+            t += ISTANTE
+        }
+        val (primo, secondo, terzo) = gara.risultati
+        assertTrue("$primo $secondo $terzo", primo > secondo && secondo > terzo)
+        assertEquals(Salta.VITE, gara.corridori[0].vite)
+        assertFalse("chi è fuori non salta più", gara.salta(2))
+    }
+
+    @Test
+    fun `chi cade sullo stesso ostacolo è alla pari`() {
+        val gara = Salta(3, Random(3))
+        while (!gara.finita) {
+            gara.gioca(2)
+            gara.avanza(ISTANTE)
+        }
+        assertEquals(gara.risultati[0], gara.risultati[1], 0f)
+        assertTrue(gara.risultati[2] > gara.risultati[0])
+    }
+
+    private fun Salta.passa(secondi: Float) = repeat((secondi / ISTANTE).toInt()) { avanza(ISTANTE) }
 }
 
 class QuizTest {

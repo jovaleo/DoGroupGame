@@ -6,6 +6,7 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
 import com.jovaleo.dogroupgame.core.giochi.PartitaRiflessi
+import com.jovaleo.dogroupgame.core.giochi.PartitaSalta
 import com.jovaleo.dogroupgame.core.giochi.PartitaSimbolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaStella
 import com.jovaleo.dogroupgame.core.giochi.PartitaSumo
@@ -39,6 +40,10 @@ enum class Gioco(
     SUMO(
         "Sumo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
         "Tocca e ti lanci verso la freccia. Vince chi resta sulla pedana.", ::PartitaSumo,
+    ),
+    SALTA(
+        "Salta l'ostacolo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Tocca per saltare. Hai tre vite: vince l'ultimo in piedi.", ::PartitaSalta,
     ),
     QUIZ(
         "Quiz a prenotazione", setOf(2, 3, 4, 5, 6), Modo.SCHERMO_DIVISO,

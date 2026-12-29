@@ -18,6 +18,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Riflessi | 2–6 | Tocca per primo quando lo schermo diventa verde. Chi tocca prima salta il turno. |
 | Un, due, tre, stella | 2–4 | Tieni premuto per avanzare e stacca il dito quando esce la stella: chi si muove torna alla partenza. |
 | Sumo | 2–4 | Tocca e ti lanci verso la freccia: butta giù gli altri e resta sulla pedana. Vince chi arriva a 3 giri. |
+| Salta l'ostacolo | 2–4 | Tocca per saltare, mentre la corsa va sempre più in fretta. Hai tre vite: vince l'ultimo in piedi. |
 | Quiz a prenotazione | 2–6 | Chi sa la risposta si prenota per primo. Se sbaglia, tocca agli altri. Vince chi arriva a 5. |
 | Trova il simbolo | 2–4 | Tocca per primo, tra le tue carte, il simbolo che esce al centro. Vince chi arriva a 5. |
 | Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto. Vince chi arriva a 5. |

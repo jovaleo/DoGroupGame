@@ -66,7 +66,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Racchette | 2 o 4 | Una pallina e una racchetta a testa; vince chi arriva a 7. In quattro si gioca a coppie | Fatto |
 | Riflessi | 2–6 | Quando lo schermo diventa verde prende il punto il primo che tocca; chi tocca prima è fuori dal turno. Vince chi arriva a 5 | Fatto |
 | Sumo | 2–4 | Un solo pulsante: la freccia gira e al tocco il personaggio si lancia da quella parte. Chi resta da solo sulla pedana, che dopo un po' si stringe, vince il giro; se cadono tutti insieme si rifà. Vince chi arriva a 3 giri | Fatto, dalla [bozza](bozze/sumo.png) |
-| Salta l'ostacolo | 2–4 | Un tocco per saltare, sempre più veloce. Vince l'ultimo in piedi | Da fare |
+| Salta l'ostacolo | 2–4 | Tutti corrono sulla stessa strada, sempre più in fretta, e al tocco saltano. Chi prende tre ostacoli è fuori: vince l'ultimo in piedi | Fatto |
 | Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte | Da fare |
 | Quiz a prenotazione | 2–6 | La domanda è in ogni zona; risponde tra tre risposte chi si prenota per primo, e se sbaglia passa agli altri. Mentre uno risponde la domanda non si vede. Vince chi arriva a 5 | Fatto |
 | Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto tra i suoi quattro; vince chi arriva a 5 | Fatto |

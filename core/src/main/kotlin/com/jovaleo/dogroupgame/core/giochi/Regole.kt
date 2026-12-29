@@ -614,6 +614,131 @@ class Sumo(val giocatori: Int, private val caso: Random) {
     }
 }
 
+/**
+ * Salta l'ostacolo: tutti corrono sulla stessa strada, sempre più in fretta, e al tocco saltano.
+ * Chi prende tre ostacoli è fuori, e vince l'ultimo che resta.
+ */
+class Salta(val giocatori: Int, private val caso: Random) {
+    /** Un ostacolo: dove comincia lungo la strada, quanto è lungo e quanto è alto. */
+    class Ostacolo(val numero: Int, val da: Float, val lungo: Float, val alto: Float)
+
+    class Corridore internal constructor(val chi: Int) {
+        var vite = VITE
+            internal set
+
+        /** A che punto è del salto, da 0 a 1, o niente se corre. */
+        var salto: Float? = null
+            internal set
+        val altezza get() = salto?.let { 4 * SALTO * it * (1 - it) } ?: 0f
+
+        /** Per quanti secondi, dopo un colpo, passa attraverso gli ostacoli. */
+        var colpito = 0f
+            internal set
+
+        /** Il numero dell'ostacolo che l'ha messo fuori, e a che punto della strada. */
+        var uscito: Int? = null
+            internal set
+        var fermo = 0f
+            internal set
+        internal var pronto = false
+        val inGara get() = vite > 0
+    }
+
+    enum class Evento { VIA, COLPO, FINE }
+
+    val corridori = List(giocatori) { Corridore(it) }
+    val ostacoli = mutableListOf<Ostacolo>()
+
+    /** Quanta strada hanno fatto tutti. */
+    var strada = 0f
+        private set
+    var velocita = PARTENZA
+        private set
+    private var attesa = ATTESA
+    private var numero = 0
+
+    val inAttesa get() = attesa > 0
+    private val inGara get() = corridori.count { it.inGara }
+    val finita get() = inGara < 2
+
+    /** Più ostacoli ha visto, meglio è andata. Chi esce sullo stesso è alla pari. */
+    val risultati get() = corridori.map { (it.uscito ?: (numero + 1)).toFloat() }
+
+    init {
+        aggiungi(PRIMO)
+    }
+
+    /** Vero se salta. Un tocco appena prima di atterrare vale per quando atterra. */
+    fun salta(chi: Int): Boolean {
+        val c = corridori[chi]
+        if (!c.inGara || inAttesa || finita) return false
+        val salto = c.salto
+        if (salto != null) {
+            c.pronto = (1 - salto) * DURATA < ANTICIPO
+            return false
+        }
+        c.salto = 0f
+        return true
+    }
+
+    fun avanza(secondi: Float): Evento? {
+        // Chi è in aria torna sempre a terra, anche se è fuori o se la gara è finita.
+        for (c in corridori) {
+            c.salto = c.salto?.let { it + secondi / DURATA }?.takeIf { it < 1 } ?: if (c.pronto && c.inGara && !finita) 0f else null
+            if (c.salto == null || c.salto == 0f) c.pronto = false
+            c.colpito = max(0f, c.colpito - secondi)
+        }
+        if (finita) return null
+        if (attesa > 0) {
+            attesa -= secondi
+            return if (attesa <= 0) Evento.VIA else null
+        }
+        velocita = min(MASSIMA, velocita + CRESCE * secondi)
+        strada += velocita * secondi
+        while (ostacoli.last().da < strada + VISTA) aggiungi(ostacoli.last().run { da + lungo } + velocita * (0.95f + caso.nextFloat() * 1.1f))
+        var colpo = false
+        for (c in corridori) {
+            if (!c.inGara || c.colpito > 0) continue
+            val preso = ostacoli.firstOrNull { strada + MEZZO > it.da && strada - MEZZO < it.da + it.lungo && c.altezza < it.alto - 4 } ?: continue
+            c.vite--
+            c.colpito = INTOCCABILE
+            if (!c.inGara) {
+                c.uscito = preso.numero
+                c.fermo = strada
+            }
+            colpo = true
+        }
+        return if (finita) Evento.FINE else if (colpo) Evento.COLPO else null
+    }
+
+    /** Più si va forte, più un ostacolo può essere lungo: il tempo per saltarlo resta lo stesso. */
+    private fun aggiungi(da: Float) {
+        val lungo = 14 + caso.nextFloat() * (min(velocita * 0.32f - 36, 50f) - 14)
+        ostacoli += Ostacolo(numero++, da, lungo, 22 + caso.nextFloat() * 18)
+    }
+
+    companion object {
+        const val VITE = 3
+        const val ATTESA = 1.4f
+        const val PRIMO = 330f
+        const val PARTENZA = 190f
+        const val CRESCE = 5f
+        const val MASSIMA = 460f
+
+        /** Quanto è alto un salto, e quanti secondi dura. */
+        const val SALTO = 84f
+        const val DURATA = 0.7f
+        const val ANTICIPO = 0.15f
+        const val INTOCCABILE = 1.2f
+
+        /** Metà di quello che un corridore occupa sulla strada. */
+        const val MEZZO = 16f
+
+        /** Fin dove ci sono sempre ostacoli. */
+        const val VISTA = 360f
+    }
+}
+
 /** Racchette: due squadre, una sopra e una sotto, e una pallina che va sempre più forte. */
 class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso: Random) {
     /** Il centro di ogni racchetta, da sinistra. */
