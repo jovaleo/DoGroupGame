@@ -3,14 +3,8 @@
 name: Telefono simulato
 
 on:
-  pull_request:
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/telefono.yml'
-  workflow_dispatch:
+  push:
+    branches: [claude/prova-foto]
 
 permissions:
   contents: read
@@ -54,7 +48,17 @@ jobs:
           profile: pixel_6
           script: |
             adb shell settings put secure immersive_mode_confirmations confirmed
+            adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole || true
+            sleep 5
+            adb shell dumpsys display | grep -m1 -i cutout | cut -c1-600 || true
             ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Foto nel registro
+        if: always()
+        run: |
+          find app/build/outputs/connected_android_test_additional_output -name '*.jpg' | sort | while read -r f; do
+            echo "@@FOTO $(basename "$f")"; base64 -w 3000 "$f"; echo "@@FINE"
+          done
 
       - name: Conserva le schermate
         if: always()
