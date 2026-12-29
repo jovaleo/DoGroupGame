@@ -1,9 +1,10 @@
 package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.DOMANDE
+import com.jovaleo.dogroupgame.core.giochi.PAROLE
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -322,6 +323,36 @@ class SchermateTest {
         tavolo.tocca(dichiara.centerX.toFloat(), dichiara.centerY.toFloat(), dito = 1)
         assertTrue(tavolo.scritte().any { it.endsWith("dice almeno") })
         assertEquals(5, coperti())
+    }
+
+    @Test
+    fun `la parola segreta la vedono tutti tranne uno, e solo a carta scoperta`() {
+        val parole = PAROLE.associateBy { it.testo }
+        for (n in 3..6) {
+            val tavolo = Tavolo(Random(n)).apply { misura(TELEFONO); scegliGiocatori(n); comincia(Gioco.IMPOSTORE) }
+            fun parola() = tavolo.scritte().firstNotNullOfOrNull { parole[it] }
+            val lette = List(n) { chi ->
+                assertNotNull(tavolo.legge("${Giocatore.entries[chi].nome},"))
+                assertEquals("a carta coperta non si legge niente", null, parola())
+                tavolo.toccaScritta("Tocca per scoprirla")
+                val letta = parola()
+                assertEquals(letta == null, "Tu no!" in tavolo.scritte())
+                // Se si mette in pausa la carta si copre, e poi si può riguardare.
+                tavolo.sospendi()
+                tavolo.toccaScritta("Riprendi")
+                assertEquals(null, parola())
+                assertTrue(tavolo.scritte().none { it == "Tu no!" })
+                tavolo.toccaScritta("Tocca per scoprirla")
+                assertEquals(letta, parola())
+                val argomenti = PAROLE.map { it.argomento.nome }.filter { it in tavolo.scritte() }
+                tavolo.toccaScritta(tavolo.scritte().first { it.startsWith("Copri e ") })
+                letta to argomenti.distinct().single()
+            }
+            assertEquals(n - 1, lette.count { it.first != null })
+            assertEquals("tutti gli altri leggono la stessa", 1, lette.mapNotNull { it.first }.distinct().size)
+            assertEquals("l'argomento lo sanno tutti", 1, lette.map { it.second }.distinct().size)
+            assertEquals("agli indizi la parola non si vede più", null, parola())
+        }
     }
 
     @Test

@@ -26,8 +26,8 @@ private val SALTO = Tracciato.da("M22 77Q36 32 80 30Q112 32 122 71")
 private val RIGA = Tracciato.da("M-20 9A26 26 0 0 0 20 9")
 private val LUCE = Tracciato.da("M-14-9A17 17 0 0 1 -4-16")
 
-private val BICCHIERE = Tracciato.da("M-20-36H20Q26-36 27-30L33 28Q34 35 27 35H-27Q-34 35-33 28L-27-30Q-26-36-20-36z")
-private val FASCIA = Tracciato.da("M-30.5 4H30.5L32 18H-32z")
+private val BICCHIERE = Tracciato.da("M-32-33H32L24 34H-24z")
+private val FASCIA = Tracciato.da("M-30.8-23H30.8L29.4-11H-29.4z")
 
 private val GAGLIARDETTO = Tracciato.da("M56 58H82L69 87z")
 
@@ -169,6 +169,11 @@ fun Tela.copertina(gioco: Gioco) {
                 contorno(LUCE, 4f, g.chiaro)
             }
             cerchio(90f, 62f, 10f, Colori.BIANCO)
+        }
+        Gioco.IMPOSTORE -> incorniciata(Colori.BLU_CHIARO) {
+            pedina(Giocatore.TONDO, 29f, 71f, 50f)
+            pedina(Giocatore.QUADRO, 141f, 71f, 50f)
+            pedina(Giocatore.SPIGOLO, 85f, 59f, 84f, umore = Umore.FURBO)
         }
         Gioco.DADI -> incorniciata(Colori.GIALLO) {
             rettangolo(0f, 86f, COPERTINA_L, 18f, 0f, Colori.GIALLO_SCURO)

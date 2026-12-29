@@ -83,7 +83,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Ludo | 2–4 | Si tira il dado e si portano a casa le quattro pedine | Da fare, con [bozza](bozze/ludo.png) |
 | Coppie | 2–6 | Ventiquattro carte coperte, due per simbolo. Se ne scoprono due per volta: chi trova una coppia la prende e gioca ancora. Vince chi ne prende di più | Fatto |
 | Bocce | 2–6 | Si lancia la boccia con il dito, tanto più lontano quanto più svelto. Prima tirano tutti una volta, poi sempre chi è più lontano dal pallino; vince la boccia più vicina. Quattro bocce a testa in due, tre in tre o quattro, due in cinque o sei | Fatto |
-| Impostore | 3–6 | Tutti leggono la parola segreta tranne uno; ognuno dà un indizio a voce e si vota chi è | Da fare, con [bozza](bozze/impostore.png) |
+| Impostore | 3–6 | Uno per volta si legge la parola segreta, tranne uno che sa solo di che cosa si parla. Ognuno dà un indizio a voce, poi si vota. L'impostore vince se si accusa un altro o se, scoperto, indovina la parola | Fatto, dalla [bozza](bozze/impostore.png) |
 | Dadi bugiardi | 2–6 | Cinque dadi a testa, che si vedono solo tenendo premuto. A turno si dichiara quanti ce ne sono in tutto con una faccia: ogni volta uno in più, o gli stessi con una faccia più alta. Chi non ci crede li fa scoprire. Chi aveva ragione prende un punto, l'altro ricomincia; vince chi arriva a tre, o a due se si è in quattro o più | Fatto |
 
 L'elenco completo, com'è pensato, è in [questa bozza](bozze/elenco.png): due gruppi, «Schermo diviso» e «A turno», e in fondo «Scegli a caso» per chi non decide.

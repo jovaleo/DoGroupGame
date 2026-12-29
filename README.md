@@ -31,6 +31,7 @@ Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nes
 | Quadratini | 2–6 | Una linea per volta: chi chiude un quadrato lo prende e gioca ancora. |
 | Coppie | 2–6 | Scopri due carte per volta e cerca quelle uguali. Chi trova una coppia gioca ancora. |
 | Bocce | 2–6 | Lancia la boccia con il dito e avvicinati al pallino. Tira sempre chi è più lontano. |
+| Impostore | 3–6 | Tutti leggono la parola segreta, tranne uno. Un indizio a testa, a voce, e poi si vota. |
 | Dadi bugiardi | 2–6 | Guarda i tuoi dadi di nascosto e dichiara sempre di più. Chi non ci crede li fa scoprire. |
 
 Altri quindici sono in programma: sono tutti nella [specifica](docs/specifica.md).

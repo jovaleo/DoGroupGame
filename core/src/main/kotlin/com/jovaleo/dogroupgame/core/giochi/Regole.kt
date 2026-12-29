@@ -1612,6 +1612,67 @@ class Bocce(val giocatori: Int, private val ordine: List<Int>, caso: Random) {
 }
 
 /**
+ * Impostore: uno per volta tutti leggono la parola segreta, tranne uno che sa solo di che cosa si
+ * parla. Poi ognuno dà un indizio a voce e si vota chi è. L'impostore vince se si accusa un altro,
+ * oppure se, scoperto, indovina la parola.
+ */
+class Impostore(val giocatori: Int, val parola: Parola, caso: Random) {
+    enum class Fase { GUARDA, INDIZI, VOTO, ULTIMA, FINE }
+
+    val impostore = caso.nextInt(giocatori)
+
+    /** Chi dà il primo indizio. Può toccare anche all'impostore: altrimenti si saprebbe che non è lui. */
+    val primo = caso.nextInt(giocatori)
+    var fase = Fase.GUARDA
+        private set
+
+    /** Chi ha in mano la carta, e se la sta guardando. */
+    var chi = 0
+        private set
+    var scoperta = false
+        private set
+    var accusato: Int? = null
+        private set
+    var vinceImpostore = false
+        private set
+
+    fun scopri() {
+        if (fase == Fase.GUARDA) scoperta = true
+    }
+
+    fun copri() {
+        scoperta = false
+    }
+
+    /** Chi ha guardato la carta la copre e la passa. Dopo l'ultimo si danno gli indizi. */
+    fun passa() {
+        if (!scoperta) return
+        scoperta = false
+        if (chi == giocatori - 1) fase = Fase.INDIZI else chi++
+    }
+
+    fun vota() {
+        if (fase == Fase.INDIZI) fase = Fase.VOTO
+    }
+
+    fun accusa(chi: Int) {
+        if (fase != Fase.VOTO) return
+        accusato = chi
+        vinceImpostore = chi != impostore
+        fase = if (vinceImpostore) Fase.FINE else Fase.ULTIMA
+    }
+
+    /** L'impostore, scoperto, ha detto la sua: gli altri sanno se è la parola giusta. */
+    fun prova(giusta: Boolean) {
+        if (fase != Fase.ULTIMA) return
+        vinceImpostore = giusta
+        fase = Fase.FINE
+    }
+
+    val risultati get() = List(giocatori) { if ((it == impostore) == vinceImpostore) 1f else 0f }
+}
+
+/**
  * Dadi bugiardi: ognuno ha cinque dadi che vede solo lui. A turno si dichiara quanti ce ne sono in
  * tutto con una faccia, sempre di più, finché qualcuno non ci crede: allora si scoprono e si contano.
  * Chi aveva ragione prende un punto, l'altro ricomincia. Il primo che arriva al traguardo vince.

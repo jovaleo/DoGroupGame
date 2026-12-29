@@ -11,6 +11,8 @@ import com.jovaleo.dogroupgame.core.giochi.Domanda
 import com.jovaleo.dogroupgame.core.giochi.Fune
 import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
 import com.jovaleo.dogroupgame.core.giochi.Hockey
+import com.jovaleo.dogroupgame.core.giochi.Impostore
+import com.jovaleo.dogroupgame.core.giochi.PAROLE
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
 import com.jovaleo.dogroupgame.core.giochi.Quiz
@@ -1257,6 +1259,80 @@ class DadiBugiardiTest {
             assertEquals(1, gara.risultati.count { it == gara.traguardo.toFloat() })
             assertEquals(gara.traguardo.toFloat(), gara.risultati.max(), 0f)
         }
+    }
+}
+
+class ImpostoreTest {
+    private fun gara(n: Int, seme: Int) = Impostore(n, PAROLE[0], Random(seme))
+
+    /** Tutti guardano la carta e danno il loro indizio. */
+    private fun Impostore.finoAlVoto() = apply {
+        repeat(giocatori) {
+            scopri()
+            passa()
+        }
+        vota()
+    }
+
+    @Test
+    fun `l'impostore e chi comincia si sorteggiano, senza legami tra loro`() {
+        val volte = Array(4) { IntArray(4) }
+        repeat(16_000) { seme -> gara(4, seme).let { volte[it.impostore][it.primo]++ } }
+        for (riga in volte) for (quante in riga) assertTrue("${volte.map { it.toList() }}", quante in 850..1150)
+    }
+
+    @Test
+    fun `la carta si passa solo dopo averla guardata, e coperta`() {
+        val gara = gara(3, 1)
+        gara.passa()
+        assertEquals("non l'ha ancora guardata", 0, gara.chi)
+        for (chi in 0 until 3) {
+            assertEquals(chi, gara.chi)
+            assertFalse(gara.scoperta)
+            gara.scopri()
+            gara.copri()
+            gara.passa()
+            assertEquals("l'ha coperta la pausa: deve poterla riguardare", chi, gara.chi)
+            gara.scopri()
+            gara.passa()
+        }
+        assertEquals(Impostore.Fase.INDIZI, gara.fase)
+        gara.scopri()
+        assertFalse(gara.scoperta)
+    }
+
+    @Test
+    fun `se si accusa un altro vince l'impostore`() {
+        val gara = gara(4, 2).finoAlVoto()
+        gara.accusa((gara.impostore + 1) % 4)
+        assertEquals(Impostore.Fase.FINE, gara.fase)
+        assertEquals(List(4) { if (it == gara.impostore) 1f else 0f }, gara.risultati)
+    }
+
+    @Test
+    fun `l'impostore scoperto si salva solo se indovina la parola`() {
+        for (giusta in listOf(true, false)) {
+            val gara = gara(5, 3).finoAlVoto()
+            gara.accusa(gara.impostore)
+            assertEquals(Impostore.Fase.ULTIMA, gara.fase)
+            gara.accusa((gara.impostore + 1) % 5)
+            assertEquals("si accusa una volta sola", gara.impostore, gara.accusato)
+            gara.prova(giusta)
+            assertEquals(Impostore.Fase.FINE, gara.fase)
+            assertEquals(List(5) { if ((it == gara.impostore) == giusta) 1f else 0f }, gara.risultati)
+        }
+    }
+
+    @Test
+    fun `le parole sono tutte diverse, tante per ogni argomento e senza nomi dei giocatori`() {
+        val parole = PAROLE.map { it.testo }
+        assertEquals(parole.size, parole.distinct().size)
+        assertEquals(emptySet<String>(), parole.toSet() intersect Giocatore.entries.map { it.nome }.toSet())
+        for (parola in parole) assertTrue(parola, Regex("[A-Z][a-zà-ù]{1,14}").matches(parola))
+        val argomenti = PAROLE.groupBy { it.argomento }
+        assertEquals(12, argomenti.size)
+        assertTrue(argomenti.values.all { it.size == 12 })
+        assertEquals("un simbolo per argomento", 12, argomenti.keys.map { it.simbolo }.distinct().size)
     }
 }
 

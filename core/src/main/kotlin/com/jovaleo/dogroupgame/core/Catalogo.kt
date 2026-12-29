@@ -8,6 +8,7 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaCoppie
 import com.jovaleo.dogroupgame.core.giochi.PartitaDadi
 import com.jovaleo.dogroupgame.core.giochi.PartitaFune
 import com.jovaleo.dogroupgame.core.giochi.PartitaHockey
+import com.jovaleo.dogroupgame.core.giochi.PartitaImpostore
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
@@ -99,6 +100,10 @@ enum class Gioco(
     BOCCE(
         "Bocce", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
         "Lancia con il dito. Vince chi va più vicino al pallino.", ::PartitaBocce,
+    ),
+    IMPOSTORE(
+        "Impostore", setOf(3, 4, 5, 6), Modo.A_TURNO,
+        "Tutti sanno la parola, tranne uno. Un indizio a testa, poi si vota.", ::PartitaImpostore,
     ),
     DADI(
         "Dadi bugiardi", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
