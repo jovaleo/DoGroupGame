@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nessun permesso: l'app non usa la rete e non legge niente dal telefono. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- I giochi a schermo diviso contano più dita insieme. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen.multitouch.distinct"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:appCategory="game"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_dogroupgame"
+        android:label="@string/nome_app"
+        android:theme="@style/Tema.DoGroupGame">
+
+        <activity
+            android:name=".GiocoActivity"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

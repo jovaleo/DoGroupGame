@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Per le icone colorate dal sistema: conta solo la forma, e gli occhi sono buchi. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,31a23,23 0,1 1,0 46a23,23 0,1 1,0 -46zM46.5,47a2.9,4.1 0,1 1,0 8.200a2.9,4.1 0,1 1,0 -8.200zM61.5,47a2.9,4.1 0,1 1,0 8.200a2.9,4.1 0,1 1,0 -8.200zM45.5,59.500q8.5,3 17,0q-1.5,8.5 -8.5,8.500q-7,0 -8.5,-8.500z" />
+</vector>
