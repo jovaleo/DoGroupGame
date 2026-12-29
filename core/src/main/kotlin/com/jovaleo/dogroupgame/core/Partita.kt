@@ -77,16 +77,16 @@ abstract class PartitaATurno(tavolo: Tavolo, gioco: Gioco) : Partita(tavolo, gio
      */
     protected fun Tela.gettoni(y: Float, tocca: Giocatore?, lunghe: Boolean = false, quanto: (Giocatore) -> String) {
         // Tutti i numeri sono grandi uguali: quanto basta perché ci stia il più lungo.
-        fun spazio(g: Giocatore) = largoGettone - 14 - when {
+        fun spazio(g: Giocatore) = largoGettone - 11 - when {
             !conNome || lunghe -> accanto
-            else -> accanto + larghezza(g.nome, 17f, Carattere.FORTE) + 4
+            else -> accanto + larghezza(g.nome, 17f, Carattere.FORTE) + 7
         }
         val corpo = Giocatore.entries.take(giocatori).minOf { corpoCheSta(quanto(it), spazio(it), if (conNome && lunghe) 23f else 30f, Carattere.TITOLO) }
         gettoni(y, tocca, nomeSopra = lunghe) { g, x, alto ->
             if (conNome && lunghe) {
                 testo(quanto(g), x, alto + 50, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.SINISTRA)
             } else {
-                testo(quanto(g), x - accanto + largoGettone - 14, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
+                testo(quanto(g), x - accanto + largoGettone - 11, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
             }
         }
     }
