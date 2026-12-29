@@ -1,0 +1,325 @@
+package com.jovaleo.dogroupgame.core.giochi
+
+import com.jovaleo.dogroupgame.core.Equita
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+// Le regole dei giochi, senza disegni: si provano da sole nei test.
+
+/** Un, due, tre, stella: chi tiene premuto avanza, ma quando esce la stella deve staccare il dito. */
+class Stella(val giocatori: Int, private val caso: Random) {
+    /** Vero mentre si avanza, falso quando c'è la stella e bisogna stare fermi. */
+    var via = false
+        private set
+
+    /** Falso finché non si è dato il primo via. */
+    var iniziata = false
+        private set
+    val strada = FloatArray(giocatori)
+    val premuto = BooleanArray(giocatori)
+
+    /** Chi si è mosso con la stella ed è tornato alla partenza. */
+    val tornato = BooleanArray(giocatori)
+    private var resta = INIZIO
+    private var daStella = 0f
+
+    val finita get() = strada.any { it >= 1f }
+
+    fun premi(chi: Int) {
+        premuto[chi] = true
+    }
+
+    fun lascia(chi: Int) {
+        premuto[chi] = false
+    }
+
+    /** Restituisce chi torna alla partenza in questo istante. */
+    fun avanza(secondi: Float): List<Int> {
+        if (finita) return emptyList()
+        resta -= secondi
+        if (resta <= 0) {
+            via = !via
+            iniziata = true
+            daStella = 0f
+            tornato.fill(false)
+            resta = if (via) tra(1.0f, 3.2f) else tra(1.3f, 2.2f)
+        }
+        if (via) {
+            for (i in strada.indices) if (premuto[i]) strada[i] = min(1f, strada[i] + secondi / TRAGITTO)
+            return emptyList()
+        }
+        daStella += secondi
+        if (daStella <= TOLLERANZA) return emptyList()
+        val mossi = strada.indices.filter { premuto[it] && !tornato[it] && strada[it] > 0f }
+        for (i in mossi) {
+            strada[i] = 0f
+            tornato[i] = true
+        }
+        return mossi
+    }
+
+    private fun tra(da: Float, a: Float) = da + caso.nextFloat() * (a - da)
+
+    companion object {
+        const val INIZIO = 1.4f
+
+        /** Secondi di dito premuto per arrivare in fondo. */
+        const val TRAGITTO = 7f
+
+        /** Il tempo per accorgersi della stella e staccare il dito. */
+        const val TOLLERANZA = 0.4f
+    }
+}
+
+/** Trova il simbolo: vince chi tocca per primo, nella sua zona, quello che esce al centro. */
+class TrovaSimbolo(val giocatori: Int, private val caso: Random) {
+    /** Il simbolo da cercare, o niente finché non esce. */
+    var mira: Simbolo? = null
+        private set
+    var giro = 0f
+        private set
+
+    /** Gli stessi sei simboli per tutti, ma mescolati. */
+    var carte: List<List<Simbolo>> = emptyList()
+        private set
+    val punti = IntArray(giocatori)
+    val errori = arrayOfNulls<Simbolo>(giocatori)
+    var preso: Int? = null
+        private set
+    private var prossima = Simbolo.OMBRELLO
+    private var resta = 0f
+
+    val vincitore: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    init {
+        nuovoTurno()
+    }
+
+    /** Vero se il simbolo è giusto, falso se è sbagliato, niente se il tocco non vale. */
+    fun tocca(chi: Int, simbolo: Simbolo): Boolean? {
+        if (mira == null || preso != null || errori[chi] != null) return null
+        if (simbolo == mira) {
+            preso = chi
+            punti[chi]++
+            resta = PAUSA
+            return true
+        }
+        errori[chi] = simbolo
+        if (errori.all { it != null }) resta = PAUSA
+        return false
+    }
+
+    /** Restituisce vero quando al centro esce un simbolo nuovo. */
+    fun avanza(secondi: Float): Boolean {
+        val fermo = mira != null && preso == null && errori.any { it == null }
+        if (fermo || (vincitore != null && resta <= 0)) return false
+        resta -= secondi
+        if (resta > 0) return false
+        if (mira == null) {
+            mira = prossima
+            return true
+        }
+        if (vincitore == null) nuovoTurno()
+        return false
+    }
+
+    /** Finita davvero: anche l'ultimo simbolo preso si è visto abbastanza. */
+    val finita get() = vincitore != null && resta <= 0
+
+    private fun nuovoTurno() {
+        val ultima = mira
+        val sei = Simbolo.entries.shuffled(caso).take(SIMBOLI)
+        prossima = sei.first { it != ultima }
+        carte = List(giocatori) { sei.shuffled(caso) }
+        giro = Equita.giro(giocatori, caso)
+        mira = null
+        preso = null
+        errori.fill(null)
+        // Non si sa quando esce: chi tocca a caso prima del tempo non ci guadagna.
+        resta = 0.9f + caso.nextFloat() * 1.3f
+    }
+
+    companion object {
+        const val SIMBOLI = 6
+        const val TRAGUARDO = 5
+        const val PAUSA = 1.5f
+    }
+}
+
+/** Racchette: due squadre, una sopra e una sotto, e una pallina che va sempre più forte. */
+class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso: Random) {
+    /** Il centro di ogni racchetta, da sinistra. */
+    val racchette = FloatArray(giocatori) { (minimo(it) + massimo(it)) / 2 }
+    private val dove = racchette.copyOf()
+    val punti = IntArray(2)
+    var x = l / 2
+        private set
+    var y = a / 2
+        private set
+    private var vx = 0f
+    private var vy = 0f
+    private var attesa = ATTESA
+
+    val inAttesa get() = attesa > 0
+    val vincitrice: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    /** 0 è la squadra che gioca in alto, 1 quella in basso. */
+    fun squadra(chi: Int) = if (giocatori == 2) chi else chi / 2
+
+    /** Quanto è alta, da sopra, la faccia della racchetta che tocca la pallina. */
+    fun faccia(squadra: Int) = if (squadra == 0) BORDO + SPESSORE else a - BORDO - SPESSORE
+
+    private fun minimo(chi: Int) = LARGA / 2 + if (giocatori == 4 && chi % 2 == 1) l / 2 else 0f
+    private fun massimo(chi: Int) = (if (giocatori == 4 && chi % 2 == 0) l / 2 else l) - LARGA / 2
+
+    fun trascina(chi: Int, verso: Float) {
+        dove[chi] = verso.coerceIn(minimo(chi), massimo(chi))
+    }
+
+    fun ridimensiona(nuovaL: Float, nuovaA: Float) {
+        val kx = nuovaL / l
+        val ky = nuovaA / a
+        l = nuovaL
+        a = nuovaA
+        x *= kx
+        y *= ky
+        for (i in racchette.indices) {
+            racchette[i] = (racchette[i] * kx).coerceIn(minimo(i), massimo(i))
+            dove[i] = racchette[i]
+        }
+    }
+
+    enum class Evento { RIMBALZO, PUNTO }
+
+    fun avanza(secondi: Float): Evento? {
+        for (i in racchette.indices) {
+            val manca = dove[i] - racchette[i]
+            racchette[i] += manca.coerceIn(-RAPIDA * secondi, RAPIDA * secondi)
+        }
+        if (vincitrice != null) return null
+        if (attesa > 0) {
+            attesa -= secondi
+            if (attesa <= 0) batti()
+            return null
+        }
+        val prima = y
+        x += vx * secondi
+        y += vy * secondi
+        if (x < RAGGIO && vx < 0 || x > l - RAGGIO && vx > 0) {
+            vx = -vx
+            x = x.coerceIn(RAGGIO, l - RAGGIO)
+        }
+        val squadra = if (vy < 0) 0 else 1
+        val linea = faccia(squadra) + if (squadra == 0) RAGGIO else -RAGGIO
+        val passata = if (squadra == 0) prima >= linea && y <= linea else prima <= linea && y >= linea
+        if (passata) {
+            val chi = racchette.indices.filter { squadra(it) == squadra }.minBy { abs(racchette[it] - x) }
+            val scarto = (x - racchette[chi]) / (LARGA / 2 + RAGGIO * 0.7f)
+            if (abs(scarto) <= 1) {
+                rimbalza(squadra, scarto, linea)
+                return Evento.RIMBALZO
+            }
+        }
+        if (y < -RAGGIO || y > a + RAGGIO) {
+            punti[if (y < 0) 1 else 0]++
+            x = l / 2
+            y = a / 2
+            vx = 0f
+            vy = 0f
+            attesa = ATTESA
+            return Evento.PUNTO
+        }
+        return null
+    }
+
+    /** Da che parte parte la pallina lo decide il caso, non chi ha appena segnato. */
+    private fun batti() {
+        val angolo = (caso.nextFloat() * 2 - 1) * 35 * PI.toFloat() / 180
+        val verso = if (caso.nextBoolean()) 1 else -1
+        vx = sin(angolo) * PARTENZA
+        vy = cos(angolo) * PARTENZA * verso
+    }
+
+    /** Più si colpisce di lato, più la pallina esce inclinata. */
+    private fun rimbalza(squadra: Int, scarto: Float, linea: Float) {
+        val forza = min(MASSIMA, hypot(vx, vy) * 1.05f)
+        val angolo = scarto * 55 * PI.toFloat() / 180
+        vx = sin(angolo) * forza
+        vy = cos(angolo) * forza * if (squadra == 0) 1 else -1
+        y = linea
+    }
+
+    companion object {
+        const val TRAGUARDO = 7
+        const val LARGA = 122f
+        const val SPESSORE = 26f
+        const val BORDO = 26f
+        const val RAGGIO = 19f
+        const val ATTESA = 1.1f
+        const val PARTENZA = 330f
+        const val MASSIMA = 780f
+        const val RAPIDA = 1500f
+    }
+}
+
+/** Quadratini: una linea per volta, e chi chiude un quadrato lo prende e gioca ancora. */
+class Quadratini(val giocatori: Int, primo: Int, val lato: Int = 5) {
+    /** Una linea tra due punti vicini, che parte dal punto in [riga] e [colonna]. */
+    data class Linea(val orizzontale: Boolean, val riga: Int, val colonna: Int)
+
+    private data class Mossa(val linea: Linea, val turno: Int, val presi: List<Pair<Int, Int>>)
+
+    private val mosse = mutableListOf<Mossa>()
+    private val tracciate = mutableSetOf<Linea>()
+    private val padroni = Array(lato) { IntArray(lato) { -1 } }
+    var turno = primo
+        private set
+
+    val linee: Set<Linea> get() = tracciate
+    val ultima: Linea? get() = mosse.lastOrNull()?.linea
+    val finita get() = tracciate.size == 2 * lato * (lato + 1)
+
+    /** Di chi è un quadrato, o -1 se è ancora aperto. */
+    fun padrone(riga: Int, colonna: Int) = padroni[riga][colonna]
+
+    fun punti(chi: Int) = padroni.sumOf { riga -> riga.count { it == chi } }
+
+    fun esiste(linea: Linea) = with(linea) {
+        riga >= 0 && colonna >= 0 &&
+            riga <= (if (orizzontale) lato else lato - 1) && colonna <= (if (orizzontale) lato - 1 else lato)
+    }
+
+    fun libera(linea: Linea) = esiste(linea) && linea !in tracciate
+
+    /** Restituisce quanti quadrati ha chiuso, o niente se la linea c'era già. */
+    fun traccia(linea: Linea): Int? {
+        if (!libera(linea)) return null
+        tracciate += linea
+        val vicini = with(linea) {
+            if (orizzontale) listOf(riga - 1 to colonna, riga to colonna) else listOf(riga to colonna - 1, riga to colonna)
+        }
+        val presi = vicini.filter { (r, c) -> r in 0 until lato && c in 0 until lato && chiuso(r, c) }
+        for ((r, c) in presi) padroni[r][c] = turno
+        mosse += Mossa(linea, turno, presi)
+        if (presi.isEmpty()) turno = (turno + 1) % giocatori
+        return presi.size
+    }
+
+    /** Toglie l'ultima linea. Falso se non ce ne sono. */
+    fun annulla(): Boolean {
+        val mossa = mosse.removeLastOrNull() ?: return false
+        tracciate -= mossa.linea
+        for ((r, c) in mossa.presi) padroni[r][c] = -1
+        turno = mossa.turno
+        return true
+    }
+
+    private fun chiuso(r: Int, c: Int) =
+        Linea(true, r, c) in tracciate && Linea(true, r + 1, c) in tracciate &&
+            Linea(false, r, c) in tracciate && Linea(false, r, c + 1) in tracciate
+}
