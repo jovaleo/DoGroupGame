@@ -1,0 +1,47 @@
+# DoGroupGame – istruzioni per Claude Code
+
+App Android open source, in Kotlin: giochi di gruppo da 2 a 6 persone su un solo telefono. Chi la sviluppa lo fa dal telefono con Claude e la installa dalle release di GitHub. Legge dal telefono: rispondi in italiano e in modo breve.
+
+La specifica è in `docs/specifica.md`: posti, equità, stile e i 19 giochi previsti. Leggi la parte che riguarda il lavoro prima di cominciare e seguila. Se qualcosa manca o non torna, chiedi invece di inventare.
+
+## Struttura
+
+- `core/`: libreria Kotlin senza Android, con tutto il gioco. Regole, schermate e disegni.
+  - `Tavolo`: in quanti si gioca, i punti della serata e la schermata aperta. Riceve dita e tempo.
+  - `Schermata`: si disegna su una `Tela`, riceve `giu`, `muovi`, `su` e va avanti con `avanza`. `Menu` ha i pulsanti, `Partita` è un gioco in corso.
+  - `Gioco` (in `Catalogo.kt`): l'elenco dei giochi. `Copertine.kt` ha i disegni dell'elenco.
+  - `Zone.kt` divide lo schermo tra i giocatori, `Equita.kt` gira le immagini comuni e dà i punti.
+  - `giochi/Regole.kt`: le regole, senza disegni. `giochi/Partita….kt`: come ogni gioco si vede e si tocca.
+- `app/`: lo strato sottile per Android. `GiocoActivity` è l'unica schermata, `TavoloView` passa dita e tempo al `Tavolo`, `TelaAndroid` disegna sul Canvas. Niente regole qui.
+
+Le misure sono in unità: lo schermo è largo almeno 390 e alto almeno 760, e l'app ingrandisce tutto. Può essere più largo che alto, sui tablet.
+
+Dati dell'app: `applicationId` = `com.jovaleo.dogroupgame`, Android minimo 11 (API 30). L'`applicationId` non si cambia: per Android diventerebbe un'altra app.
+
+La chiave di firma sta solo nei segreti di GitHub (`ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD`). Non metterla mai nel repository e non rigenerarla: gli aggiornamenti non si installerebbero più.
+
+## Comandi
+
+- Prove dei giochi: `./gradlew -p core test`. Con `-p core` non serve la parte Android, che la rete dell'ambiente cloud di solito non lascia scaricare: non provare a installare l'SDK Android.
+- Le prove disegnano le schermate in `core/build/schermate/<formato>/<giocatori>-<gioco>-<momento>.png`. Dopo ogni modifica che si vede, guardale: anche con 2, 3, 5 e 6 giocatori e nei formati `corto` e `orizzontale`.
+- L'app la costruisce GitHub Actions a ogni pull request (`android.yml`). Se cambia `app/`, `telefono.yml` ci gioca su due Android simulati. Controlla l'esito e, se fallisce, correggi.
+- Al merge su `main` `android.yml` firma l'APK e lo pubblica in una release. Il numero di versione lo assegna il flusso: non cambiarlo a mano.
+
+## Aggiungere un gioco
+
+1. Le regole in `giochi/Regole.kt`: una classe senza disegni, che riceve il caso (`Random`) da fuori. Le sue prove in `RegoleTest.kt`.
+2. La partita in `giochi/Partita….kt`: estende `Partita`, disegna ogni zona con `inZona` e alla fine chiama `finita` con un risultato per giocatore, più alto se è andata meglio.
+3. Se si tiene premuto o si trascina, `giaGiu` prende le dita già appoggiate da quando ci si è seduti.
+4. Una voce in `Gioco`, con le regole in due righe corte, e il disegno in `Copertine.kt`.
+5. Le prove disegnano il gioco nuovo da sole, in ogni formato e con dita a caso. Guarda le immagini.
+6. La riga del gioco in `docs/specifica.md` passa a «Fatto» e nel README si aggiunge alla tabella.
+
+## Come lavorare
+
+- Un gioco, o una correzione, per pull request.
+- Prima di tutto l'equità: nessuno deve essere avvantaggiato dal posto. Le regole sono nella specifica.
+- Un solo telefono, senza rete: niente permessi, account, pubblicità o raccolta di dati.
+- Ogni giocatore si riconosce dal colore e dalla forma, mai dal solo colore.
+- Nomi di classi e funzioni in italiano (`PartitaStella`, `corpoCheSta`), testi dell'interfaccia in italiano e corti: si leggono dal tavolo.
+- Personaggi e disegni sono originali. Niente marchi, personaggi, suoni o caratteri di altri senza una licenza libera.
+- Il repository è pubblico: nessun segreto e nessun dato personale, nemmeno nei messaggi dei commit, nelle pull request e nei registri di GitHub Actions.

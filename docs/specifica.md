@@ -1,0 +1,89 @@
+# DoGroupGame – specifica
+
+Una app Android open source con tanti giochi brevi da fare in gruppo, da 2 a 6 persone, con un telefono solo. Il telefono sta sul tavolo: o lo schermo si divide tra i giocatori, che giocano tutti insieme, o si gioca una volta per uno.
+
+## I posti
+
+| Giocatori | Schermo diviso |
+| --- | --- |
+| 2 | Uno per lato corto |
+| 3 | Due da un lato corto, uno dall'altro |
+| 4 | Due per lato corto |
+| 5 e 6 | I due di mezzo giocano dai lati lunghi |
+
+Ogni zona si vede dritta per chi ci gioca: quelle in alto sono capovolte, quelle dei lati lunghi girate di un quarto.
+
+I giocatori sono sempre in quest'ordine: Tondo (blu), Spigolo (arancio), Quadro (giallo), Fiore (verde), Duna (rosa), Bullone (viola).
+
+## Equità
+
+- **Immagini che guardano tutti.** Fino a quattro giocatori stanno di traverso, a 90 o 270 gradi, con il verso sorteggiato a ogni turno: sono storte allo stesso modo per tutti. In cinque o sei nessun angolo va bene per tutti, quindi si sorteggia l'angolo intero e i vantaggi si compensano. È `Equita.giro`.
+- **Parole e numeri** non si girano a caso, perché si leggerebbero male: si ripetono dritti in ogni zona.
+- **Stesse carte per tutti**, ma in ordine mescolato.
+- **Campi comuni simmetrici**, e la partenza (della pallina, per esempio) in una direzione sorteggiata.
+- **A turno**, chi comincia si sorteggia.
+
+A fine partita ognuno prende un punto per ogni giocatore che ha battuto; chi ha lo stesso risultato prende gli stessi punti. I punti si sommano per tutta la serata e ripartono da zero se cambia il numero di giocatori.
+
+## Schermate
+
+| Schermata | Che cosa fa |
+| --- | --- |
+| Inizio | Si sceglie in quanti si gioca e lo schermo si divide di conseguenza |
+| Elenco | I giochi, con quanti giocatori vogliono. Quelli non adatti sono sbiaditi |
+| Posti | Solo a schermo diviso: ognuno tiene il dito sulla sua pedina e legge le regole; si parte quando ci sono tutti |
+| Partita | Il gioco. Con il tasto indietro, o se l'app va in secondo piano, si ferma in pausa |
+| Classifica | Chi ha vinto e i punti della serata; da qui rivincita o un altro gioco |
+| Informazioni | Versione, licenze e indirizzo del codice |
+
+<p>
+  <img src="schermate/inizio.png" width="19%" alt="Inizio">
+  <img src="schermate/elenco.png" width="19%" alt="Elenco">
+  <img src="schermate/posti.png" width="19%" alt="Posti">
+  <img src="schermate/quadratini.png" width="19%" alt="Quadratini">
+  <img src="schermate/classifica.png" width="19%" alt="Classifica">
+</p>
+
+## Stile
+
+- Colori pieni e piatti, uno per giocatore, con un tono chiaro e uno scuro. Neri e scritte in inchiostro `#1B1730`. Sono tutti in `Colori.kt`.
+- Titoli in DynaPuff grassetto, tutto il resto in Rubik.
+- Personaggi fatti di una forma semplice con la faccia: l'umore cambia con quello che succede.
+- Forme grandi e tonde, da toccare senza mirare. Le scritte sono poche e corte.
+- Le regole di un gioco stanno in due righe: se non ci stanno, il gioco è troppo complicato.
+- Il telefono vibra per il via, lo stop, i punti e gli errori.
+
+## I giochi
+
+Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
+
+### Schermo diviso
+
+| Gioco | Giocatori | Come si gioca | Stato |
+| --- | --- | --- | --- |
+| Un, due, tre, stella | 2–4 | Si tiene premuto per avanzare; quando esce la stella chi non stacca torna alla partenza | Fatto |
+| Trova il simbolo | 2–4 | Tocca per primo, tra le sue sei carte, il simbolo al centro; vince chi arriva a 5 | Fatto |
+| Racchette | 2 o 4 | Una pallina e una racchetta a testa; vince chi arriva a 7. In quattro si gioca a coppie | Fatto |
+| Riflessi | 2–6 | Quando lo schermo diventa verde vince il primo che tocca; chi tocca prima è fuori dal turno | Da fare |
+| Sumo | 2–4 | Un solo pulsante: il personaggio gira su sé stesso e al tocco si lancia. Vince chi resta sulla pedana | Da fare, con [bozza](bozze/sumo.png) |
+| Salta l'ostacolo | 2–4 | Un tocco per saltare, sempre più veloce. Vince l'ultimo in piedi | Da fare |
+| Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte | Da fare |
+| Quiz a prenotazione | 2–6 | La domanda è in ogni zona; risponde chi si prenota per primo, e se sbaglia passa agli altri | Da fare |
+| Calcolo lampo | 2–4 | Lo stesso conto per tutti: vince chi tocca per primo il risultato giusto | Da fare |
+| Colore giusto | 2–4 | Una parola come «blu» scritta in un altro colore: si tocca il colore, non la parola | Da fare |
+| Scie | 2–4 | Ognuno guida una linea che non si ferma, con due pulsanti. Chi tocca una scia è fuori | Da fare |
+| Hockey | 2 o 4 | Si spinge il disco nella porta avversaria con il dito | Da fare |
+
+### A turno
+
+| Gioco | Giocatori | Come si gioca | Stato |
+| --- | --- | --- | --- |
+| Quadratini | 2–6 | Una linea per volta; chi chiude un quadrato lo prende e gioca ancora | Fatto |
+| Cinque secondi | 2–6 | Si ferma il tempo a cinque secondi esatti, contando a mente | Da fare |
+| Ludo | 2–4 | Si tira il dado e si portano a casa le quattro pedine | Da fare, con [bozza](bozze/ludo.png) |
+| Coppie | 2–6 | Si scoprono due carte per volta e si cercano quelle uguali | Da fare |
+| Bocce | 2–6 | Si lancia con il dito; vince chi va più vicino al pallino | Da fare |
+| Impostore | 3–6 | Tutti leggono la parola segreta tranne uno; ognuno dà un indizio a voce e si vota chi è | Da fare, con [bozza](bozze/impostore.png) |
+| Dadi bugiardi | 2–6 | Ognuno guarda i suoi dadi di nascosto; si dichiara sempre di più finché qualcuno non ci crede | Da fare |
+
+L'elenco completo, com'è pensato, è in [questa bozza](bozze/elenco.png): due gruppi, «Schermo diviso» e «A turno», e in fondo «Scegli a caso» per chi non decide.

@@ -1,0 +1,45 @@
+package com.jovaleo.dogroupgame.core
+
+import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
+import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
+import com.jovaleo.dogroupgame.core.giochi.PartitaSimbolo
+import com.jovaleo.dogroupgame.core.giochi.PartitaStella
+
+/** Come si gioca su un telefono solo. */
+enum class Modo { SCHERMO_DIVISO, A_TURNO }
+
+/**
+ * I giochi dell'app. Per aggiungerne uno si scrive la sua [Partita] e si aggiunge qui una voce,
+ * con il disegno per l'elenco in Copertine.kt.
+ */
+enum class Gioco(
+    val titolo: String,
+    val giocatori: Set<Int>,
+    val modo: Modo,
+    /** Le regole in due righe: ognuno le legge nella sua zona prima di cominciare. */
+    val regole: String,
+    val crea: (Tavolo) -> Partita,
+) {
+    STELLA(
+        "Un, due, tre, stella", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Tieni premuto per avanzare. Quando esce la stella, stacca il dito.", ::PartitaStella,
+    ),
+    SIMBOLO(
+        "Trova il simbolo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Tocca per primo il simbolo al centro. Se sbagli, salti il turno.", ::PartitaSimbolo,
+    ),
+    RACCHETTE(
+        "Racchette", setOf(2, 4), Modo.SCHERMO_DIVISO,
+        "Trascina il dito e respingi la pallina. Vince chi arriva a 7.", ::PartitaRacchette,
+    ),
+    QUADRATINI(
+        "Quadratini", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
+        "Traccia una linea per volta. Chi chiude un quadrato gioca ancora.", ::PartitaQuadratini,
+    );
+
+    val quanti: String
+        get() = when (giocatori) {
+            setOf(2, 4) -> "2 o 4 giocatori"
+            else -> "${giocatori.min()}–${giocatori.max()} giocatori"
+        }
+}

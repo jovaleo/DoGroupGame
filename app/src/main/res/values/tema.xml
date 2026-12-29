@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="inchiostro">#1B1730</color>
+
+    <style name="Tema.DoGroupGame" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/inchiostro</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <!-- I colori sono i giocatori: il tema scuro del telefono non deve cambiarli. -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
