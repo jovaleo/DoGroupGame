@@ -74,8 +74,8 @@ class PartitaStella(tavolo: Tavolo) : Partita(tavolo, Gioco.STELLA) {
         }
         val y = partenza + (arrivo - partenza) * gara.strada[chi]
         if (gara.premuto[chi] && gara.via) cerchio(cx, y, 56f, Colori.velato(g.chiaro, 0.4f))
+        if (gara.tornato[chi]) ritorno(g, cx, partenza + (arrivo - partenza) * gara.daDove[chi], partenza)
         pedina(g, cx, y, 92f, chiara = true, umore = umore)
-        val scritte = if (g.scritte == Colori.BIANCO || fermi) Colori.BIANCO else g.scritte
         val righe = when {
             vince -> listOf("Primo!")
             gara.finita -> listOf("Finito")
@@ -86,7 +86,26 @@ class PartitaStella(tavolo: Tavolo) : Partita(tavolo, Gioco.STELLA) {
             gara.premuto[chi] && gara.strada[chi] > 0 -> listOf("Stacca il dito!")
             else -> listOf("Fermo")
         }
-        righe(righe, cx, h - 48, 20f, 25f, scritte, Carattere.FORTE)
+        righe(righe, cx, h - 48, 20f, 25f, g.scritte, Carattere.FORTE)
+    }
+
+    /** Dov'era chi si è mosso con la stella, a puntini, e la freccia che lo riporta alla partenza. */
+    private fun Tela.ritorno(g: Giocatore, cx: Float, prima: Float, partenza: Float) {
+        if (partenza - prima < 45) return
+        con(cx, prima, fattore = 0.8f) { con(-50f, -50f) { contorno(g.forma, 5f, g.scritte, 11f) } }
+        if (partenza - prima < 80) return
+        val da = prima + 6
+        val fine = partenza - 18
+        val freccia = Tracciato(
+            listOf(
+                Passo.Muovi(cx + 63, da),
+                Passo.Curva(cx + 81, da + (fine - da) * 0.36f, cx + 77, da + (fine - da) * 0.75f, cx + 53, fine),
+                Passo.Muovi(cx + 67, fine - 20),
+                Passo.Linea(cx + 52, fine + 2),
+                Passo.Linea(cx + 79, fine + 4),
+            ),
+        )
+        contorno(freccia, 6f, g.scritte)
     }
 
     /** Il segnale per tutti: cambia grandezza, colore e parola, e si legge da due lati. */

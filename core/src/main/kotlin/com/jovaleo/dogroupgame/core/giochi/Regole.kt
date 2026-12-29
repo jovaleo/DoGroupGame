@@ -25,6 +25,9 @@ class Stella(val giocatori: Int, private val caso: Random) {
 
     /** Chi si è mosso con la stella ed è tornato alla partenza. */
     val tornato = BooleanArray(giocatori)
+
+    /** Dov'era arrivato chi è tornato alla partenza. */
+    val daDove = FloatArray(giocatori)
     private var resta = INIZIO
     private var daStella = 0f
 
@@ -57,6 +60,7 @@ class Stella(val giocatori: Int, private val caso: Random) {
         if (daStella <= TOLLERANZA) return emptyList()
         val mossi = strada.indices.filter { premuto[it] && !tornato[it] && strada[it] > 0f }
         for (i in mossi) {
+            daDove[i] = strada[i]
             strada[i] = 0f
             tornato[i] = true
         }

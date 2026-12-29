@@ -23,7 +23,7 @@ class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
     private val file get() = (giocatori + colonne - 1) / colonne
     private val larga get() = min(l - 40, 460f)
     private val pulsanteY get() = a - misure.sotto - 84
-    private val gettoniY get() = pulsanteY - 16 - file * 72 + 10
+    private val gettoniY get() = pulsanteY - 6 - REGOLA - file * 72
 
     /** La distanza tra due punti e il primo punto in alto a sinistra. */
     private val passo get() = min((l - 90) / gara.lato, (gettoniY - testata - 58) / gara.lato)
@@ -101,6 +101,7 @@ class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
         griglia(g)
         Giocatore.entries.take(giocatori).forEach { gettone(it, it == g && !gara.finita) }
         val y = pulsanteY
+        scritta("Chi chiude un quadrato gioca ancora", l / 2, y - 8 - REGOLA / 2, 16f, Colori.GRIGIO, Carattere.TESTO)
         rettangolo(l / 2 - larga / 2, y, larga, 60f, 18f, if (annullo) Colori.BLU_CHIARO else Colori.BIANCO)
         bordo(l / 2 - larga / 2 + 1, y + 1, larga - 2, 58f, 17f, 2f, Colori.INCHIOSTRO)
         scritta("Annulla la mossa", l / 2, y + 30, 18f, Colori.INCHIOSTRO)
@@ -138,5 +139,8 @@ class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
 
     private companion object {
         const val FESTA = 2f
+
+        /** Quanto spazio prende la riga con la regola, tra i punteggi e il pulsante. */
+        const val REGOLA = 30f
     }
 }

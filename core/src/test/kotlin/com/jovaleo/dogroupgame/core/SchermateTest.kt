@@ -77,7 +77,10 @@ class SchermateTest {
                 assertTrue(tavolo.indietro())
                 tavolo.foto("$formato/$n-$nome-pausa")
             }
-            nuovo().apply { finita(Gioco.QUADRATINI, List(n) { (it * 3 % 5).toFloat() }); passa(1f) }.foto("$formato/$n-classifica")
+            val classifica = nuovo().apply { finita(Gioco.QUADRATINI, List(n) { (it * 3 % 5).toFloat() }); passa(0.2f) }
+            classifica.foto("$formato/$n-classifica-prima")
+            classifica.passa(1f)
+            classifica.foto("$formato/$n-classifica")
             nuovo().apply { finita(Gioco.STELLA, List(n) { 1f }); passa(1f) }.foto("$formato/$n-pari")
             nuovo().apply { vai(Informazioni(this)) }.foto("$formato/$n-informazioni")
         }
@@ -147,6 +150,29 @@ class SchermateTest {
         val simbolo = seduti(Gioco.SIMBOLO)
         simbolo.passa(3f)
         assertEquals(0, simbolo.scritte().count { it == "Sbagliato" || it == "Preso!" })
+    }
+
+    @Test
+    fun `chi si muove con la stella vede da dove è tornato`() {
+        for ((formato, misure) in formati) for (n in 2..4) {
+            val tavolo = Tavolo(Random(7)).apply { misura(misure); scegliGiocatori(n); comincia(Gioco.STELLA) }
+            val zone = zone(n, misure.l, misure.a)
+            // La prima volta tutti rispettano la stella, la seconda nessuno stacca il dito.
+            repeat(2) { giro ->
+                tavolo.finoA("Via!")
+                zone.forEachIndexed { i, z -> tavolo.giu(i, z.cx, z.cy) }
+                tavolo.finoA("Stella!")
+                if (giro == 0) zone.forEachIndexed { i, z -> tavolo.su(i, z.cx, z.cy) }
+            }
+            tavolo.finoA("Ti sei mosso:")
+            assertEquals(n, tavolo.scritte().count { it == "Ti sei mosso:" })
+            tavolo.foto("$formato/$n-stella-tornato")
+        }
+    }
+
+    private fun Tavolo.finoA(testo: String) {
+        repeat(600) { if (legge(testo) == null) avanza(ISTANTE) else return }
+        error("Non esce mai «$testo»")
     }
 
     @Test
@@ -245,18 +271,21 @@ class SchermateTest {
 
         val stella = Tavolo(Random(12)).apply { misura(telefono); comincia(Gioco.STELLA) }
         val zone = zone(4, 390f, 844f)
-        // Ognuno gioca a modo suo, e uno si fa sorprendere dalla stella.
+        // Ognuno gioca a modo suo, e uno si fa sorprendere dalla terza stella.
         val prudenza = listOf(3, 1, 0, 2)
+        var stelle = 0
         var fermi = false
         for (passo in 0 until 60 * 30) {
             val via = stella.legge("Via!") != null
             if (stella.legge("Stella!") != null) {
-                if (fermi && stella.legge("Ti sei mosso:") != null) break
+                if (!fermi) stelle++
                 fermi = true
-                for (i in listOf(0, 2, 3)) stella.su(i, zone[i].cx, zone[i].cy)
+                if (stella.legge("Ti sei mosso:") != null) break
+                for (i in 0..3) if (i != 1 || stelle < 3) stella.su(i, zone[i].cx, zone[i].cy)
             } else if (via) {
+                fermi = false
                 for (i in 0..3) if (passo % 4 >= prudenza[i]) stella.giu(i, zone[i].cx, zone[i].cy) else stella.su(i, zone[i].cx, zone[i].cy)
-                if (passo > 400) stella.giu(1, zone[1].cx, zone[1].cy)
+                stella.giu(1, zone[1].cx, zone[1].cy)
             }
             stella.avanza(ISTANTE)
         }

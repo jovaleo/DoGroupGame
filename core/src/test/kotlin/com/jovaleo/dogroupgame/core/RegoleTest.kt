@@ -90,6 +90,7 @@ class StellaTest {
         repeat(40) { tornati = tornati + gara.avanza(ISTANTE) }
         assertEquals(listOf(0), tornati)
         assertEquals(0f, gara.strada[0], 0f)
+        assertEquals("si ricorda da dove è tornato", dove, gara.daDove[0], 0f)
         assertEquals(dove, gara.strada[1], 0f)
     }
 
