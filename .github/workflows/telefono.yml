@@ -1,0 +1,65 @@
+# Apre l'app su due Android simulati, il più vecchio che accetta e il più nuovo, e ci gioca con più dita.
+# Serve solo quando cambia la parte Android: i giochi si provano in core, che è molto più veloce.
+name: Telefono simulato
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/telefono.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telefono-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gioca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [30, 36]
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v5
+
+      - name: Installa Java 21, la versione che ha anche Claude Code
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'microsoft'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Accende l'accelerazione del simulatore
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # La prima riga toglie l'avviso di Android sullo schermo intero, che coprirebbe l'app.
+      - name: Gioca su Android ${{ matrix.android }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.android }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Conserva le schermate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schermate-android-${{ matrix.android }}
+          path: app/build/outputs/connected_android_test_additional_output
+          if-no-files-found: ignore

@@ -1,5 +1,45 @@
 # DoGroupGame
 
-Giochi di gruppo da 2 a 6 persone su un solo telefono Android.
+Giochi di gruppo da 2 a 6 persone su un solo telefono Android, appoggiato in mezzo al tavolo. Lo schermo si divide tra i giocatori oppure si gioca una volta per uno.
 
-Licenza [MIT](LICENSE).
+Funziona senza internet, non ha pubblicità, non raccoglie dati e non chiede nessun permesso.
+
+<p>
+  <img src="docs/schermate/inizio.png" width="24%" alt="La prima schermata, divisa in quattro colori, chiede in quanti si gioca">
+  <img src="docs/schermate/stella.png" width="24%" alt="Un, due, tre, stella: al centro c'è la stella e tutti devono stare fermi">
+  <img src="docs/schermate/simbolo.png" width="24%" alt="Trova il simbolo: ognuno cerca tra le sue sei carte il simbolo che sta al centro">
+  <img src="docs/schermate/racchette.png" width="24%" alt="Racchette: due contro due, con la pallina al centro del campo">
+</p>
+
+## I giochi
+
+| Gioco | Giocatori | Come si gioca |
+| --- | --- | --- |
+| Un, due, tre, stella | 2–4 | Tieni premuto per avanzare e stacca il dito quando esce la stella: chi si muove torna alla partenza. |
+| Trova il simbolo | 2–4 | Tocca per primo, tra le tue carte, il simbolo che esce al centro. Vince chi arriva a 5. |
+| Racchette | 2 o 4 | Trascina il dito e respingi la pallina. Vince chi arriva a 7. |
+| Quadratini | 2–6 | Una linea per volta: chi chiude un quadrato lo prende e gioca ancora. |
+
+Altri quindici sono in programma: sono tutti nella [specifica](docs/specifica.md).
+
+## Installare l'app
+
+Serve Android 11 o più nuovo. Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.apk` e aprilo. Le versioni nuove si installano nello stesso modo, sopra quella di prima.
+
+## Come si sviluppa
+
+I giochi stanno in `core`, che è Kotlin senza Android: si provano e si guardano anche senza telefono.
+
+```
+./gradlew -p core test
+```
+
+Le prove giocano da sole, disegnano ogni schermata in `core/build/schermate` e controllano che le scritte non escano dallo schermo. Struttura e passi per aggiungere un gioco sono in [CLAUDE.md](CLAUDE.md), scritto per Claude Code ma utile a chiunque.
+
+A ogni merge su `main` GitHub Actions costruisce l'APK, lo firma e lo pubblica in una release. La chiave di firma non sta nel repository. Servono due segreti (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_BASE64`, la chiave scritta come testo, e `ANDROID_KEYSTORE_PASSWORD`, la sua password.
+
+Idee, giochi e correzioni sono benvenuti: apri una issue o una pull request.
+
+## Licenza
+
+Il codice è open source, con licenza [MIT](LICENSE). I caratteri DynaPuff e Rubik hanno la SIL Open Font License 1.1: il testo è in [app/src/main/assets/licenze](app/src/main/assets/licenze).
