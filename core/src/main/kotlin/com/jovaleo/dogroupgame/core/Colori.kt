@@ -16,6 +16,9 @@ object Colori {
     val BLU = 0xFF2B50E0.toInt()
     val BLU_CHIARO = 0xFFC3D0FF.toInt()
     val BLU_SCURO = 0xFF1D39AD.toInt()
+
+    /** Un blu che si legge anche sull'inchiostro. */
+    val BLU_ACCESO = 0xFF4272FF.toInt()
     val ARANCIO = 0xFFFF7A33.toInt()
     val ARANCIO_CHIARO = 0xFFFFE2D0.toInt()
     val ARANCIO_SCURO = 0xFFD9571A.toInt()

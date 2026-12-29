@@ -1,5 +1,7 @@
 package com.jovaleo.dogroupgame.core
 
+import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
+import com.jovaleo.dogroupgame.core.giochi.PartitaColore
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
 import com.jovaleo.dogroupgame.core.giochi.PartitaRiflessi
@@ -35,6 +37,14 @@ enum class Gioco(
     SIMBOLO(
         "Trova il simbolo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
         "Tocca per primo il simbolo al centro. Se sbagli, salti il turno.", ::PartitaSimbolo,
+    ),
+    CALCOLO(
+        "Calcolo lampo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Tocca per primo il risultato giusto. Se sbagli, salti il turno.", ::PartitaCalcolo,
+    ),
+    COLORE(
+        "Colore giusto", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Tocca il colore in cui è scritta la parola, non quello che dice.", ::PartitaColore,
     ),
     RACCHETTE(
         "Racchette", setOf(2, 4), Modo.SCHERMO_DIVISO,

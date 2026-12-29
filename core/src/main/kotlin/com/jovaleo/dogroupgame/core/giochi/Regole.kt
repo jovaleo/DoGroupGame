@@ -1,5 +1,6 @@
 package com.jovaleo.dogroupgame.core.giochi
 
+import com.jovaleo.dogroupgame.core.Colori
 import com.jovaleo.dogroupgame.core.Equita
 import kotlin.math.PI
 import kotlin.math.abs
@@ -166,80 +167,142 @@ class Stella(val giocatori: Int, private val caso: Random) {
     }
 }
 
-/** Trova il simbolo: vince chi tocca per primo, nella sua zona, quello che esce al centro. */
-class TrovaSimbolo(val giocatori: Int, private val caso: Random) {
-    /** Il simbolo da cercare, o niente finché non esce. */
-    var mira: Simbolo? = null
-        private set
-    var giro = 0f
-        private set
+/** Quello che esce a ogni turno di una [GaraDiCarte]: la domanda, la carta giusta e tutte le carte. */
+class Mano<D, T>(val domanda: D, val giusta: T, val carte: List<T>)
 
-    /** Gli stessi sei simboli per tutti, ma mescolati. */
-    var carte: List<List<Simbolo>> = emptyList()
+/**
+ * Prende il punto chi tocca per primo, tra le sue carte, quella giusta. Le carte sono le stesse per
+ * tutti, ma mescolate, e chi sbaglia salta il turno. Che cosa esce lo decide ogni gioco con [pesca],
+ * che riceve la mano di prima per non ripeterla.
+ */
+open class GaraDiCarte<D, T>(
+    val giocatori: Int, private val caso: Random, private val pesca: (prima: Mano<D, T>?) -> Mano<D, T>,
+) {
+    private var mano = pesca(null)
+    private var uscita = false
+
+    /** Niente finché la domanda non esce. */
+    val domanda: D? get() = if (uscita) mano.domanda else null
+    val giusta: T? get() = if (uscita) mano.giusta else null
+    var carte: List<List<T>> = mescolate()
         private set
     val punti = IntArray(giocatori)
-    val errori = arrayOfNulls<Simbolo>(giocatori)
+
+    /** Per chi salta il turno, la carta che ha sbagliato. */
+    val errori = MutableList<T?>(giocatori) { null }
     var preso: Int? = null
         private set
-    private var prossima = Simbolo.OMBRELLO
-    private var resta = 0f
 
+    // Non si sa quando esce: chi tocca a caso prima del tempo non ci guadagna.
+    private var resta = attesa()
+
+    /** Il turno è finito: qualcuno ha preso la carta, o hanno sbagliato tutti. */
+    val svelata get() = preso != null || errori.all { it != null }
     val vincitore: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
 
-    init {
-        nuovoTurno()
-    }
+    /** Finita davvero: anche l'ultima carta presa si è vista abbastanza. */
+    val finita get() = vincitore != null && resta <= 0
 
-    /** Vero se il simbolo è giusto, falso se è sbagliato, niente se il tocco non vale. */
-    fun tocca(chi: Int, simbolo: Simbolo): Boolean? {
-        if (mira == null || preso != null || errori[chi] != null) return null
-        if (simbolo == mira) {
+    /** Vero se la carta è giusta, falso se è sbagliata, niente se il tocco non vale. */
+    fun tocca(chi: Int, carta: T): Boolean? {
+        if (!uscita || svelata || errori[chi] != null) return null
+        val giusta = carta == mano.giusta
+        if (giusta) {
             preso = chi
             punti[chi]++
-            resta = PAUSA
-            return true
+        } else {
+            errori[chi] = carta
         }
-        errori[chi] = simbolo
-        if (errori.all { it != null }) resta = PAUSA
-        return false
+        if (svelata) resta = PAUSA
+        return giusta
     }
 
-    /** Restituisce vero quando al centro esce un simbolo nuovo. */
+    /** Restituisce vero quando esce una domanda nuova. */
     fun avanza(secondi: Float): Boolean {
-        val fermo = mira != null && preso == null && errori.any { it == null }
-        if (fermo || (vincitore != null && resta <= 0)) return false
+        if (finita || uscita && !svelata) return false
         resta -= secondi
         if (resta > 0) return false
-        if (mira == null) {
-            mira = prossima
+        if (!uscita) {
+            uscita = true
             return true
         }
         if (vincitore == null) nuovoTurno()
         return false
     }
 
-    /** Finita davvero: anche l'ultimo simbolo preso si è visto abbastanza. */
-    val finita get() = vincitore != null && resta <= 0
-
     private fun nuovoTurno() {
-        val ultima = mira
-        val sei = Simbolo.entries.shuffled(caso).take(SIMBOLI)
-        prossima = sei.first { it != ultima }
-        carte = List(giocatori) { sei.shuffled(caso) }
-        giro = Equita.giro(giocatori, caso)
-        mira = null
+        mano = pesca(mano)
+        uscita = false
+        carte = mescolate()
         preso = null
         errori.fill(null)
-        // Non si sa quando esce: chi tocca a caso prima del tempo non ci guadagna.
-        resta = 0.9f + caso.nextFloat() * 1.3f
+        resta = attesa()
     }
 
+    private fun mescolate() = List(giocatori) { mano.carte.shuffled(caso) }
+
+    private fun attesa() = 0.9f + caso.nextFloat() * 1.3f
+
     companion object {
-        const val SIMBOLI = 6
         const val TRAGUARDO = 5
         const val PAUSA = 1.5f
     }
 }
+
+/** Trova il simbolo: tra sei simboli si cerca quello che esce al centro, girato. */
+class TrovaSimbolo(giocatori: Int, caso: Random) : GaraDiCarte<Float, Simbolo>(giocatori, caso, { prima ->
+    val sei = Simbolo.entries.shuffled(caso).take(6)
+    Mano(Equita.giro(giocatori, caso), sei.first { it != prima?.giusta }, sei)
+}) {
+    /** Di quanto è girato il simbolo al centro. */
+    val giro get() = domanda ?: 0f
+}
+
+/** Calcolo lampo: lo stesso conto per tutti, e quattro risultati tra cui trovare quello giusto. */
+class CalcoloLampo(giocatori: Int, caso: Random) : GaraDiCarte<String, Int>(giocatori, caso, { prima ->
+    generateSequence { conto(caso) }.first { it.domanda != prima?.domanda }
+}) {
+    companion object {
+        fun conto(caso: Random): Mano<String, Int> {
+            val a = caso.nextInt(4, 10)
+            val b = caso.nextInt(3, 10)
+            val grande = caso.nextInt(21, 60)
+            val piccolo = caso.nextInt(6, 40)
+            val (domanda, giusto) = when (caso.nextInt(4)) {
+                0 -> "$grande + $piccolo" to grande + piccolo
+                1 -> "${grande + piccolo} − $piccolo" to grande
+                2 -> "$a × $b" to a * b
+                else -> "${a * b} : $b" to a
+            }
+            val scarti = if ('×' in domanda) setOf(a, b, 1, 2) else if (':' in domanda) setOf(1, 2, 3) else setOf(1, 2, 9, 11)
+            // Quello giusto è il più piccolo dei quattro, il secondo o un altro con la stessa probabilità.
+            val minori = caso.nextInt(4)
+            val altri = scarti.shuffled(caso).take(minori).map { giusto - it }.toMutableList()
+            altri += scarti.shuffled(caso).take(3 - minori).map { giusto + it }
+            // Uno sbagliato finisce con la stessa cifra: guardare solo quella non basta.
+            if (':' !in domanda) caso.nextInt(3).let { altri[it] = if (altri[it] < giusto) giusto - 10 else giusto + 10 }
+            return Mano(domanda, giusto, altri + giusto)
+        }
+    }
+}
+
+/** I colori da riconoscere, con il nome che si legge sullo schermo. */
+enum class Tinta(val nome: String, val colore: Int) {
+    BLU("blu", Colori.BLU_ACCESO),
+    ARANCIO("arancio", Colori.ARANCIO),
+    GIALLO("giallo", Colori.GIALLO),
+    VERDE("verde", Colori.VERDE),
+    ROSA("rosa", Colori.ROSA),
+    VIOLA("viola", Colori.VIOLA),
+}
+
+/** Colore giusto: la domanda è una parola, e la carta giusta il colore in cui è scritta. */
+class ColoreGiusto(giocatori: Int, caso: Random) : GaraDiCarte<Tinta, Tinta>(giocatori, caso, { prima ->
+    val quattro = Tinta.entries.shuffled(caso).take(4)
+    val giusta = quattro.first { it != prima?.giusta }
+    // Anche il colore che dice la parola è tra le carte, per chi ci casca.
+    Mano(quattro.first { it != giusta }, giusta, quattro)
+})
 
 /** Racchette: due squadre, una sopra e una sotto, e una pallina che va sempre più forte. */
 class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso: Random) {

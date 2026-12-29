@@ -69,8 +69,8 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Salta l'ostacolo | 2–4 | Un tocco per saltare, sempre più veloce. Vince l'ultimo in piedi | Da fare |
 | Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte | Da fare |
 | Quiz a prenotazione | 2–6 | La domanda è in ogni zona; risponde chi si prenota per primo, e se sbaglia passa agli altri | Da fare |
-| Calcolo lampo | 2–4 | Lo stesso conto per tutti: vince chi tocca per primo il risultato giusto | Da fare |
-| Colore giusto | 2–4 | Una parola come «blu» scritta in un altro colore: si tocca il colore, non la parola | Da fare |
+| Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto tra i suoi quattro; vince chi arriva a 5 | Fatto |
+| Colore giusto | 2–4 | Una parola come «blu» scritta in un altro colore: si tocca il colore, non la parola; vince chi arriva a 5 | Fatto |
 | Scie | 2–4 | Ognuno guida una linea che non si ferma, con due pulsanti. Chi tocca una scia è fuori | Da fare |
 | Hockey | 2 o 4 | Si spinge il disco nella porta avversaria con il dito | Da fare |
 

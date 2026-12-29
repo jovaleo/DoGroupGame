@@ -54,7 +54,9 @@ open class TelaScritte : Tela {
 
     override fun larghezza(testo: String, corpo: Float, carattere: Carattere): Float =
         LARGHEZZE.getOrPut(testo to carattere) {
-            CARATTERI.getValue(carattere).deriveFont(100f).getStringBounds(testo, CONTESTO).width.toFloat() / 100
+            val font = CARATTERI.getValue(carattere)
+            check(font.canDisplayUpTo(testo) < 0) { "Nel carattere $carattere manca qualche lettera di «$testo»" }
+            font.deriveFont(100f).getStringBounds(testo, CONTESTO).width.toFloat() / 100
         } * corpo
 
     override fun salva() = pila.addLast(AffineTransform(foglio))

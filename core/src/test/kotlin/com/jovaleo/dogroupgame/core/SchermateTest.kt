@@ -44,7 +44,7 @@ class DisegniTest {
     fun `immagini per il LEGGIMI`() {
         val inizio = Tavolo(Random(4)).apply { misura(TELEFONO) }
         inizio.foto("leggimi/inizio")
-        inizio.apply { vai(Elenco(this)) }.foto("leggimi/elenco")
+        inizio.apply { vai(Elenco(this)) }.foto("leggimi/elenco", scorre = true)
         inizio.apply { vai(Posti(this, Gioco.STELLA)) }
         zone(4, 390f, 844f).take(3).forEachIndexed { i, z -> inizio.giu(i, z.cx, z.cy) }
         inizio.foto("leggimi/posti")

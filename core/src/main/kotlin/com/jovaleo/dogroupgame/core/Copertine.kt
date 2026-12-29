@@ -51,6 +51,15 @@ fun Tela.copertina(gioco: Gioco) {
             cerchio(84f, 78f, 22f, Colori.ARANCIO)
             sei.forEachIndexed { i, s -> simbolo(s, 34f + i % 3 * 50, if (i < 3) 27f else 78f, 32f, ink) }
         }
+        Gioco.CALCOLO -> incorniciata(Colori.ARANCIO) {
+            scritta("7×8", 84f, 35f, 46f, ink, Carattere.TITOLO)
+            for ((i, n) in listOf("54", "56", "63").withIndex()) {
+                val x = 16f + i * 48
+                rettangolo(x, 64f, 42f, 28f, 8f, if (n == "56") ink else Colori.BIANCO)
+                scritta(n, x + 21, 78f, 18f, if (n == "56") Colori.BIANCO else ink)
+            }
+        }
+        Gioco.COLORE -> incorniciata(ink) { scritta("blu", 84f, 47f, 62f, Colori.GIALLO, Carattere.TITOLO) }
         Gioco.RACCHETTE -> incorniciata(Colori.ROSA) {
             for (i in 0..10) rettangolo(i * 16f, 50f, 8f, 4f, 0f, Colori.BIANCO)
             rettangolo(16f, 12f, 50f, 13f, 6.5f, Colori.BLU)

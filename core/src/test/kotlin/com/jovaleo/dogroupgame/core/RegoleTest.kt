@@ -1,5 +1,8 @@
 package com.jovaleo.dogroupgame.core
 
+import com.jovaleo.dogroupgame.core.giochi.CalcoloLampo
+import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
+import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
 import com.jovaleo.dogroupgame.core.giochi.Racchette
@@ -203,8 +206,8 @@ class StellaTest {
 }
 
 class TrovaSimboloTest {
-    private fun TrovaSimbolo.esce() {
-        repeat(400) { if (mira == null || preso != null) avanza(ISTANTE) }
+    private fun GaraDiCarte<*, *>.esce() {
+        repeat(400) { if (giusta == null || svelata) avanza(ISTANTE) }
     }
 
     @Test
@@ -213,10 +216,10 @@ class TrovaSimboloTest {
         var prima: Any? = null
         repeat(500) {
             gara.esce()
-            val mira = gara.mira!!
+            val mira = gara.giusta!!
             assertNotEquals("mai due volte di fila", prima, mira)
             assertEquals(1, gara.carte.map { it.toSet() }.toSet().size)
-            for (mie in gara.carte) assertTrue(mira in mie && mie.toSet().size == TrovaSimbolo.SIMBOLI)
+            for (mie in gara.carte) assertTrue(mira in mie && mie.toSet().size == 6)
             prima = mira
             // Sbagliano tutti: nessun punto e si passa al simbolo dopo.
             for (chi in 0..3) assertEquals(false, gara.tocca(chi, gara.carte[chi].first { it != mira }))
@@ -231,7 +234,7 @@ class TrovaSimboloTest {
         val prima = gara.carte[0][0]
         assertNull("prima che esca non vale", gara.tocca(0, prima))
         gara.esce()
-        val mira = gara.mira!!
+        val mira = gara.giusta!!
         assertEquals(false, gara.tocca(0, gara.carte[0].first { it != mira }))
         assertNull(gara.tocca(0, mira))
         assertEquals(true, gara.tocca(1, mira))
@@ -242,15 +245,66 @@ class TrovaSimboloTest {
     @Test
     fun `si vince a cinque punti, dopo aver visto l'ultimo simbolo`() {
         val gara = TrovaSimbolo(2, Random(5))
-        repeat(TrovaSimbolo.TRAGUARDO) {
+        repeat(GaraDiCarte.TRAGUARDO) {
             assertNull(gara.vincitore)
             gara.esce()
-            gara.tocca(1, gara.mira!!)
+            gara.tocca(1, gara.giusta!!)
         }
         assertEquals(1, gara.vincitore)
         assertFalse(gara.finita)
         repeat(100) { gara.avanza(ISTANTE) }
         assertTrue(gara.finita)
+    }
+}
+
+class CalcoloLampoTest {
+    @Test
+    fun `i conti sono giusti, e i risultati sono quattro e tutti diversi`() {
+        val caso = Random(3)
+        // Quante volte il risultato giusto è il più piccolo dei quattro, il secondo e così via.
+        val posti = IntArray(4)
+        repeat(4000) {
+            val mano = CalcoloLampo.conto(caso)
+            val (a, segno, b) = mano.domanda.split(' ')
+            val vero = when (segno) {
+                "+" -> a.toInt() + b.toInt()
+                "−" -> a.toInt() - b.toInt()
+                "×" -> a.toInt() * b.toInt()
+                else -> a.toInt() / b.toInt().also { assertEquals(0, a.toInt() % it) }
+            }
+            assertEquals(mano.domanda, vero, mano.giusta)
+            assertEquals("${mano.domanda}: ${mano.carte}", 4, mano.carte.toSet().size)
+            assertTrue(mano.giusta in mano.carte && mano.carte.all { it in 1..109 })
+            posti[mano.carte.count { it < mano.giusta }]++
+        }
+        assertTrue("non si indovina dalla grandezza: ${posti.toList()}", posti.all { it in 850..1150 })
+    }
+
+    @Test
+    fun `non esce mai due volte di fila lo stesso conto`() {
+        val gara = CalcoloLampo(2, Random(5))
+        var prima: String? = null
+        repeat(300) {
+            repeat(400) { if (gara.domanda == null || gara.svelata) gara.avanza(ISTANTE) }
+            assertNotEquals(prima, gara.domanda)
+            prima = gara.domanda
+            for (chi in 0..1) gara.tocca(chi, gara.carte[chi].first { it != gara.giusta })
+        }
+    }
+}
+
+class ColoreGiustoTest {
+    @Test
+    fun `la parola dice un altro colore, e tra le carte ci sono tutti e due`() {
+        val gara = ColoreGiusto(3, Random(5))
+        repeat(300) {
+            repeat(400) { if (gara.domanda == null || gara.svelata) gara.avanza(ISTANTE) }
+            val parola = gara.domanda!!
+            val inchiostro = gara.giusta!!
+            assertNotEquals(parola, inchiostro)
+            for (mie in gara.carte) assertTrue(mie.toSet().size == 4 && parola in mie && inchiostro in mie)
+            for (chi in 0..2) assertEquals("chi legge la parola sbaglia", false, gara.tocca(chi, parola))
+        }
     }
 }
 
