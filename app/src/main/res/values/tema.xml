@@ -5,5 +5,7 @@
     <style name="Tema.DoGroupGame" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/inchiostro</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <!-- I colori sono i giocatori: il tema scuro del telefono non deve cambiarli. -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

@@ -18,6 +18,7 @@ class GiocoActivity : Activity() {
         super.onCreate(stato)
         vista = TavoloView(this)
         setContentView(vista)
+        @Suppress("DEPRECATION") // Da Android 15 è già così; prima bisogna chiederlo.
         window.setDecorFitsSystemWindows(false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

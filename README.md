@@ -26,6 +26,8 @@ Altri quindici sono in programma: sono tutti nella [specifica](docs/specifica.md
 
 Serve Android 11 o più nuovo. Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.apk` e aprilo. Le versioni nuove si installano nello stesso modo, sopra quella di prima.
 
+Se giocando in tre o più il telefono fa uno screenshot o perde le dita, spegni nelle sue impostazioni lo screenshot con tre dita: ce l'hanno diverse marche.
+
 ## Come si sviluppa
 
 I giochi stanno in `core`, che è Kotlin senza Android: si provano e si guardano anche senza telefono.
