@@ -3,6 +3,7 @@ package com.jovaleo.dogroupgame.core
 import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaCinque
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
+import com.jovaleo.dogroupgame.core.giochi.PartitaCoppie
 import com.jovaleo.dogroupgame.core.giochi.PartitaFune
 import com.jovaleo.dogroupgame.core.giochi.PartitaHockey
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
@@ -88,6 +89,10 @@ enum class Gioco(
     QUADRATINI(
         "Quadratini", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
         "Traccia una linea per volta. Chi chiude un quadrato gioca ancora.", ::PartitaQuadratini,
+    ),
+    COPPIE(
+        "Coppie", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
+        "Scopri due carte per volta. Chi trova una coppia gioca ancora.", ::PartitaCoppie,
     );
 
     val quanti: String

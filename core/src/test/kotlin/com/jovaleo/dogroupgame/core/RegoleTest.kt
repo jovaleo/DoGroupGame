@@ -3,6 +3,7 @@ package com.jovaleo.dogroupgame.core
 import com.jovaleo.dogroupgame.core.giochi.CalcoloLampo
 import com.jovaleo.dogroupgame.core.giochi.CinqueSecondi
 import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
+import com.jovaleo.dogroupgame.core.giochi.Coppie
 import com.jovaleo.dogroupgame.core.giochi.DOMANDE
 import com.jovaleo.dogroupgame.core.giochi.Domanda
 import com.jovaleo.dogroupgame.core.giochi.Fune
@@ -1038,6 +1039,72 @@ class CinqueSecondiTest {
         assertTrue(gara.avanza(50 + CinqueSecondi.MASSIMO + 3))
         assertEquals((CinqueSecondi.MASSIMO * 100).toInt(), gara.centesimi)
         assertEquals(CinqueSecondi.Fase.ESITO, gara.fase)
+    }
+}
+
+class CoppieTest {
+    /** Dov'è l'altra carta uguale a questa. */
+    private fun Coppie.gemella(carta: Int) = carte.indices.first { it != carta && carte[it] == carte[carta] }
+
+    /** Una carta ancora coperta, e una diversa. */
+    private fun Coppie.diverse(): Pair<Int, Int> {
+        val prima = carte.indices.first { !scoperta(it) }
+        return prima to carte.indices.first { !scoperta(it) && carte[it] != carte[prima] }
+    }
+
+    @Test
+    fun `ci sono due carte per simbolo, mescolate`() {
+        val gara = Coppie(4, 0, Random(1))
+        assertEquals(24, gara.carte.size)
+        assertTrue(gara.carte.groupingBy { it }.eachCount().values.all { it == 2 })
+        assertNotEquals(gara.carte, Coppie(4, 0, Random(2)).carte)
+    }
+
+    @Test
+    fun `chi trova una coppia la prende e gioca ancora`() {
+        val gara = Coppie(3, 2, Random(1))
+        assertTrue(gara.scopri(5))
+        assertTrue(gara.aMeta)
+        assertFalse("la stessa carta non vale due volte", gara.scopri(5))
+        assertTrue(gara.scopri(gara.gemella(5)))
+        assertEquals(1, gara.punti(2))
+        assertEquals(2, gara.chi(5))
+        assertEquals(2, gara.turno)
+        assertFalse(gara.inAttesa)
+        assertFalse("una carta presa non si gira più", gara.scopri(5))
+    }
+
+    @Test
+    fun `due carte diverse si guardano, poi si ricoprono e tocca al prossimo`() {
+        val gara = Coppie(3, 2, Random(1))
+        val (prima, seconda) = gara.diverse()
+        gara.scopri(prima)
+        gara.scopri(seconda)
+        assertTrue(gara.scoperta(prima) && gara.scoperta(seconda))
+        assertFalse("mentre si guarda non se ne girano altre", gara.scopri(gara.gemella(prima)))
+        assertFalse(gara.avanza(Coppie.GUARDA / 2))
+        assertTrue(gara.avanza(Coppie.GUARDA))
+        assertFalse(gara.scoperta(prima) || gara.scoperta(seconda))
+        assertEquals(0, gara.turno)
+    }
+
+    @Test
+    fun `finisce quando le coppie sono tutte prese`() {
+        val gara = Coppie(2, 0, Random(3))
+        while (!gara.finita) {
+            // Il primo sbaglia una volta sola: il resto lo prende il secondo.
+            if (gara.turno == 0) {
+                val (prima, seconda) = gara.diverse()
+                gara.scopri(prima)
+                gara.scopri(seconda)
+                gara.avanza(Coppie.GUARDA + 1)
+            } else {
+                val carta = gara.carte.indices.first { !gara.scoperta(it) }
+                gara.scopri(carta)
+                gara.scopri(gara.gemella(carta))
+            }
+        }
+        assertEquals(listOf(0, Coppie.QUANTE), listOf(gara.punti(0), gara.punti(1)))
     }
 }
 

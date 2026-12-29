@@ -148,6 +148,13 @@ fun Tela.copertina(gioco: Gioco) {
             for ((r, c) in listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3, 1 to 1, 1 to 2, 1 to 3)) linea(x(c), y(r), x(c), y(r + 1), 5f, ink)
             for (r in 0..2) for (c in 0..4) cerchio(x(c), y(r), 5f, ink)
         }
+        Gioco.COPPIE -> incorniciata(Colori.VERDE) {
+            for ((x, gradi) in listOf(50f to -8f, 119f to 8f)) con(x, 50f, gradi) {
+                rettangolo(-25f, -30f, 50f, 68f, 9f, Colori.VERDE_SCURO)
+                rettangolo(-25f, -34f, 50f, 68f, 9f, Colori.BIANCO)
+                simbolo(Simbolo.CUORE, 0f, 0f, 34f, Colori.ARANCIO)
+            }
+        }
     }
 }
 

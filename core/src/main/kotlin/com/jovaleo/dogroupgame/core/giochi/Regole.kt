@@ -1408,6 +1408,63 @@ class CinqueSecondi(val giocatori: Int, val primo: Int) {
     }
 }
 
+/**
+ * Coppie: dodici simboli, due carte uguali per ognuno, tutte coperte. Se ne scoprono due per volta:
+ * chi trova una coppia la prende e gioca ancora, altrimenti si ricoprono e tocca al prossimo.
+ */
+class Coppie(val giocatori: Int, primo: Int, caso: Random) {
+    val carte = Simbolo.entries.shuffled(caso).take(QUANTE).flatMap { listOf(it, it) }.shuffled(caso)
+
+    /** Chi ha preso ogni carta. */
+    private val prese = arrayOfNulls<Int>(carte.size)
+    private val girate = mutableListOf<Int>()
+    private var attesa = 0f
+    var turno = primo
+        private set
+
+    /** Vero mentre si guardano due carte diverse, prima che si ricoprano. */
+    val inAttesa get() = attesa > 0
+    val finita get() = prese.all { it != null }
+
+    /** Vero se ha scoperto la prima carta e gli manca la seconda. */
+    val aMeta get() = girate.size == 1
+
+    fun chi(carta: Int) = prese[carta]
+    fun scoperta(carta: Int) = carta in girate || prese[carta] != null
+    fun punti(chi: Int) = prese.count { it == chi } / 2
+
+    /** Vero se la carta si gira: quelle già scoperte e quelle prese non contano. */
+    fun scopri(carta: Int): Boolean {
+        if (inAttesa || scoperta(carta)) return false
+        girate += carta
+        if (girate.size < 2) return true
+        if (carte[girate[0]] == carte[girate[1]]) {
+            for (c in girate) prese[c] = turno
+            girate.clear()
+        } else {
+            attesa = GUARDA
+        }
+        return true
+    }
+
+    /** Vero quando due carte diverse si ricoprono e il turno passa. */
+    fun avanza(secondi: Float): Boolean {
+        if (!inAttesa) return false
+        attesa -= secondi
+        if (inAttesa) return false
+        girate.clear()
+        turno = (turno + 1) % giocatori
+        return true
+    }
+
+    companion object {
+        const val QUANTE = 12
+
+        /** Per quanti secondi si vedono due carte diverse: il tempo di ricordarsele, uguale per tutti. */
+        const val GUARDA = 1.5f
+    }
+}
+
 /** Quadratini: una linea per volta, e chi chiude un quadrato lo prende e gioca ancora. */
 class Quadratini(val giocatori: Int, primo: Int, val lato: Int = 5) {
     /** Una linea tra due punti vicini, che parte dal punto in [riga] e [colonna]. */
