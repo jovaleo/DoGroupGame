@@ -6,6 +6,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
@@ -428,6 +429,188 @@ class Quiz(val giocatori: Int, private val caso: Random, private val pesca: () -
         const val RISPOSTA = 7f
         const val CALMA = 0.35f
         const val SVELATA = 2.8f
+    }
+}
+
+/**
+ * Sumo: sulla pedana ognuno ha una freccia che gira, e al tocco si lancia da quella parte. Chi esce dal
+ * bordo cade; chi resta da solo vince il giro. Le misure partono dal centro della pedana.
+ */
+class Sumo(val giocatori: Int, private val caso: Random) {
+    class Lottatore internal constructor(val chi: Int) {
+        var x = 0f
+            internal set
+        var y = 0f
+            internal set
+
+        /** Dove punta la freccia. */
+        var gradi = 0f
+            internal set
+
+        /** Da quanti secondi è caduto, o niente se è ancora sulla pedana. */
+        var caduto: Float? = null
+            internal set
+        internal var vx = 0f
+        internal var vy = 0f
+
+        val inPiedi get() = caduto == null
+
+        /** Mentre scivola non può lanciarsi di nuovo. */
+        val pronto get() = inPiedi && hypot(vx, vy) < LENTO
+    }
+
+    enum class Evento { VIA, URTO, CADUTA, GIRO }
+
+    val lottatori = List(giocatori) { Lottatore(it) }
+    val punti = IntArray(giocatori)
+
+    /** Dopo un po' la pedana si stringe: chi sta fermo a guardare prima o poi si deve muovere. */
+    var raggio = RAGGIO
+        private set
+
+    /** Chi ha vinto il giro appena finito, finché non ne comincia un altro. */
+    var primo: Int? = null
+        private set
+
+    /** I secondi che mancano al via, poi quelli in cui si guarda com'è finito il giro. */
+    private var attesa = 0f
+    private var durata = 0f
+    private var verso = 1
+    private var finito = false
+
+    val inAttesa get() = !finito && attesa > 0
+    val vincitore: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    /** Finita davvero: anche l'ultimo giro si è visto abbastanza. */
+    val finita get() = vincitore != null && attesa <= 0
+    private val inPiedi get() = lottatori.filter { it.inPiedi }
+
+    init {
+        nuovoGiro()
+    }
+
+    /** Vero se si è lanciato. */
+    fun lancia(chi: Int): Boolean {
+        val w = lottatori[chi]
+        if (inAttesa || finito || !w.pronto || inPiedi.size < 2) return false
+        val r = w.gradi * PI.toFloat() / 180
+        w.vx = cos(r) * LANCIO
+        w.vy = sin(r) * LANCIO
+        return true
+    }
+
+    fun avanza(secondi: Float): Evento? {
+        if (finita) return null
+        for (w in lottatori) {
+            w.gradi = (w.gradi + verso * GIRO * secondi).mod(360f)
+            w.caduto = w.caduto?.plus(secondi)
+        }
+        if (attesa > 0) {
+            attesa -= secondi
+            if (attesa > 0) return null
+            if (!finito) return Evento.VIA
+            if (vincitore == null) nuovoGiro()
+            return null
+        }
+        durata += secondi
+        if (durata > CALMA) raggio = max(STRETTA, raggio - STRINGE * secondi)
+        var urto = false
+        repeat(2) { if (muovi(secondi / 2)) urto = true }
+        var caduta = false
+        for (w in inPiedi) if (hypot(w.x, w.y) > raggio) {
+            w.caduto = 0f
+            caduta = true
+        }
+        // Chi resta da solo aspetta un attimo: se sta scivolando fuori anche lui, il giro si rifà.
+        if (inPiedi.size < 2 && (inPiedi.isEmpty() || inPiedi.all { it.pronto })) {
+            finito = true
+            attesa = PAUSA
+            primo = inPiedi.firstOrNull()?.chi?.also { punti[it]++ }
+            return Evento.GIRO
+        }
+        return if (caduta) Evento.CADUTA else if (urto) Evento.URTO else null
+    }
+
+    /** Fa scivolare e scontrare chi è in piedi. Vero se c'è stato un urto. */
+    private fun muovi(secondi: Float): Boolean {
+        val loro = inPiedi
+        for (w in loro) {
+            val prima = hypot(w.vx, w.vy)
+            if (prima == 0f) continue
+            val resta = max(0f, prima - ATTRITO * secondi) / prima
+            w.vx *= resta
+            w.vy *= resta
+            w.x += w.vx * secondi
+            w.y += w.vy * secondi
+        }
+        var urto = false
+        for (i in loro.indices) for (j in 0 until i) {
+            val a = loro[i]
+            val b = loro[j]
+            val d = hypot(b.x - a.x, b.y - a.y)
+            if (d >= 2 * GROSSO || d == 0f) continue
+            val nx = (b.x - a.x) / d
+            val ny = (b.y - a.y) / d
+            val dentro = GROSSO - d / 2
+            a.x -= nx * dentro
+            a.y -= ny * dentro
+            b.x += nx * dentro
+            b.y += ny * dentro
+            val contro = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
+            if (contro <= 0) continue
+            // Una botta forte spinge più di quanto pesa, così conviene attaccare.
+            val spinta = contro * if (contro > LENTO) BOTTA else 0.5f
+            a.vx -= nx * spinta
+            a.vy -= ny * spinta
+            b.vx += nx * spinta
+            b.vy += ny * spinta
+            urto = urto || contro > LENTO
+        }
+        return urto
+    }
+
+    /** Tutti alla stessa distanza dal centro, con la freccia girata allo stesso modo. */
+    private fun nuovoGiro() {
+        val posti = when (giocatori) {
+            2 -> listOf(-90, 90)
+            3 -> listOf(-150, -30, 90)
+            else -> listOf(-135, -45, 135, 45)
+        }
+        verso = if (caso.nextBoolean()) 1 else -1
+        val inizio = caso.nextInt(360)
+        for (w in lottatori) {
+            val r = posti[w.chi] * PI.toFloat() / 180
+            w.x = cos(r) * PARTENZA
+            w.y = sin(r) * PARTENZA
+            w.vx = 0f
+            w.vy = 0f
+            w.gradi = (posti[w.chi] + inizio).mod(360).toFloat()
+            w.caduto = null
+        }
+        raggio = RAGGIO
+        durata = 0f
+        primo = null
+        finito = false
+        attesa = ATTESA
+    }
+
+    companion object {
+        const val TRAGUARDO = 3
+        const val RAGGIO = 184f
+
+        /** Il raggio di un lottatore. */
+        const val GROSSO = 44f
+        const val PARTENZA = 106f
+        const val GIRO = 160f
+        const val LANCIO = 480f
+        const val ATTRITO = 900f
+        const val BOTTA = 0.9f
+        const val LENTO = 70f
+        const val CALMA = 10f
+        const val STRINGE = 7f
+        const val STRETTA = 70f
+        const val ATTESA = 1.3f
+        const val PAUSA = 1.7f
     }
 }
 

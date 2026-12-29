@@ -8,6 +8,7 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
 import com.jovaleo.dogroupgame.core.giochi.PartitaRiflessi
 import com.jovaleo.dogroupgame.core.giochi.PartitaSimbolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaStella
+import com.jovaleo.dogroupgame.core.giochi.PartitaSumo
 
 /** Come si gioca su un telefono solo: sono i due gruppi dell'elenco. */
 enum class Modo(val titolo: String, val sotto: String) {
@@ -34,6 +35,10 @@ enum class Gioco(
     STELLA(
         "Un, due, tre, stella", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
         "Tieni premuto per avanzare. Quando esce la stella, stacca il dito.", ::PartitaStella,
+    ),
+    SUMO(
+        "Sumo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
+        "Tocca e ti lanci verso la freccia. Vince chi resta sulla pedana.", ::PartitaSumo,
     ),
     QUIZ(
         "Quiz a prenotazione", setOf(2, 3, 4, 5, 6), Modo.SCHERMO_DIVISO,

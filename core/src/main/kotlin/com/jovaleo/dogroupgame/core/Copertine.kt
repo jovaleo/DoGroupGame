@@ -18,6 +18,9 @@ fun Tela.stella(cx: Float, cy: Float, raggio: Float, colore: Int, gradi: Float =
 fun Tela.simbolo(simbolo: Simbolo, cx: Float, cy: Float, lato: Float, colore: Int, gradi: Float = 0f) =
     con(cx, cy, gradi, lato / 48f) { con(-24f, -24f) { forma(simbolo.forma, colore) } }
 
+private val PEDANA = Tracciato.da("M14 55A70 49 0 0 1 154 55A70 49 0 0 1 14 55z")
+private val ORLO = Tracciato.da("M21 55A63 42.5 0 0 1 147 55A63 42.5 0 0 1 21 55z")
+
 /** Copre di bianco quello che esce dagli angoli tondi, perché su una [Tela] non si può ritagliare. */
 private val CORNICE = Tracciato.da(
     "M-6-6H175V110H-6z M18 0A18 18 0 0 0 0 18V86A18 18 0 0 0 18 104H151A18 18 0 0 0 169 86V18A18 18 0 0 0 151 0z",
@@ -45,6 +48,13 @@ fun Tela.copertina(gioco: Gioco) {
             pedina(Giocatore.SPIGOLO, 81f, 51f, 30f)
             pedina(Giocatore.FIORE, 55f, 80f, 30f)
             stella(133f, 53f, 30f, ink, 8f)
+        }
+        Gioco.SUMO -> incorniciata(Colori.VERDE) {
+            con(0f, 8f) { forma(PEDANA, Colori.VERDE_SCURO) }
+            forma(PEDANA, Colori.GIALLO_CHIARO)
+            contorno(ORLO, 4f, Colori.ARANCIO)
+            pedina(Giocatore.TONDO, 66f, 49f, 48f)
+            pedina(Giocatore.QUADRO, 104f, 54f, 48f, gradi = 12f)
         }
         Gioco.QUIZ -> incorniciata(Colori.VIOLA_SCURO) {
             for (g in 0..3) cerchio(if (g % 2 == 0) 17f else 152f, if (g < 2) 17f else 87f, 25f, Giocatore.entries[g].colore)

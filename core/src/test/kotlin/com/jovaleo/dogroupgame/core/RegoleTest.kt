@@ -11,6 +11,7 @@ import com.jovaleo.dogroupgame.core.giochi.Quiz
 import com.jovaleo.dogroupgame.core.giochi.Racchette
 import com.jovaleo.dogroupgame.core.giochi.Riflessi
 import com.jovaleo.dogroupgame.core.giochi.Stella
+import com.jovaleo.dogroupgame.core.giochi.Sumo
 import com.jovaleo.dogroupgame.core.giochi.TrovaSimbolo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.random.Random
 
 class EquitaTest {
@@ -204,6 +207,93 @@ class StellaTest {
             assertEquals("seme $seme", 1f, gara.strada[0], 0f)
             assertTrue(gara.strada[1] < 1f)
             assertTrue("dura $secondi secondi", secondi in 8f..40f)
+        }
+    }
+}
+
+class SumoTest {
+    private fun Sumo.finoAlVia() {
+        repeat(200) { if (avanza(ISTANTE) == Sumo.Evento.VIA) return }
+        error("Il via non arriva")
+    }
+
+    /** Di quanto la freccia di uno è lontana dalla direzione che porta a un punto. */
+    private fun Sumo.Lottatore.scarto(x: Float, y: Float): Float {
+        val verso = Math.toDegrees(atan2(y - this.y, x - this.x).toDouble()).toFloat()
+        return abs((gradi - verso + 540).mod(360f) - 180)
+    }
+
+    @Test
+    fun `si parte tutti alla stessa distanza e con la stessa freccia`() {
+        for (n in 2..4) repeat(20) { seme ->
+            val gara = Sumo(n, Random(seme))
+            for (w in gara.lottatori) {
+                assertEquals(Sumo.PARTENZA, hypot(w.x, w.y), 0.01f)
+                assertEquals(gara.lottatori[0].scarto(0f, 0f), w.scarto(0f, 0f), 0.05f)
+            }
+            assertFalse("prima del via non ci si lancia", gara.lancia(0))
+        }
+    }
+
+    @Test
+    fun `chi si lancia fuori cade, e l'ultimo in piedi vince il giro`() {
+        val gara = Sumo(2, Random(1))
+        gara.finoAlVia()
+        // Due lanci verso il bordo, dalla parte opposta al centro.
+        repeat(3000) {
+            val w = gara.lottatori[0]
+            if (w.pronto && w.scarto(0f, 0f) > 170) gara.lancia(0)
+            if (gara.primo == null) gara.avanza(ISTANTE)
+        }
+        assertFalse(gara.lottatori[0].inPiedi)
+        assertEquals(1, gara.primo)
+        assertEquals(listOf(0, 1), gara.punti.toList())
+        gara.finoAlVia()
+        assertTrue("nel giro nuovo ci sono tutti", gara.lottatori.all { it.inPiedi })
+    }
+
+    @Test
+    fun `se cadono tutti insieme il giro si rifà`() {
+        val gara = Sumo(4, Random(1))
+        gara.finoAlVia()
+        // Nessuno si muove: la pedana si stringe e li lascia tutti fuori nello stesso momento.
+        repeat(60 * 40) { if (gara.lottatori[0].inPiedi) gara.avanza(ISTANTE) }
+        assertTrue(gara.lottatori.none { it.inPiedi })
+        gara.finoAlVia()
+        assertEquals(0, gara.punti.sum())
+        assertEquals(Sumo.RAGGIO, gara.raggio, 0f)
+    }
+
+    /** Una partita intera tra giocatori tutti uguali, e chi l'ha vinta. */
+    private fun vince(n: Int, seme: Int): Int {
+        val caso = Random(seme)
+        val gara = Sumo(n, caso)
+        var secondi = 0f
+        while (!gara.finita) {
+            val primo = caso.nextInt(n)
+            for (i in 0 until n) {
+                val w = gara.lottatori[(primo + i) % n]
+                if (!w.pronto || caso.nextFloat() > 0.08f) continue
+                // Chi è sul bordo torna verso il centro, gli altri mirano a uno a caso.
+                val altri = gara.lottatori.filter { it.inPiedi && it != w }
+                val bersaglio = altri.randomOrNull(caso) ?: continue
+                val alBordo = hypot(w.x, w.y) > gara.raggio - 45
+                if ((if (alBordo) w.scarto(0f, 0f) else w.scarto(bersaglio.x, bersaglio.y)) < 25) gara.lancia(w.chi)
+            }
+            gara.avanza(ISTANTE)
+            secondi += ISTANTE
+            check(secondi < 600) { "Partita infinita" }
+        }
+        return gara.vincitore!!
+    }
+
+    @Test
+    fun `chi gioca allo stesso modo vince allo stesso modo, da ogni posto`() {
+        for (n in 2..4) {
+            val vinte = IntArray(n)
+            List(240) { it }.parallelStream().map { vince(n, it) }.toList().forEach { vinte[it]++ }
+            val attese = 240 / n
+            assertTrue("$n: ${vinte.toList()}", vinte.all { abs(it - attese) < attese * 0.4f })
         }
     }
 }
