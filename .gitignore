@@ -1,0 +1,19 @@
+# File prodotti dalla costruzione
+build/
+.gradle/
+.kotlin/
+pubblica/
+
+# Chiavi e segreti: qui non devono mai entrare
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+/firma/
+
+# File locali
+local.properties
+.idea/
+*.iml
+.DS_Store
