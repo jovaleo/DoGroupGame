@@ -294,8 +294,34 @@ class SchermateTest {
         repeat(20) { tavolo.tocca(it * 20f, 590f) }
         assertNotNull(tavolo.legge("4,80"))
         tavolo.passa(1f)
-        tavolo.toccaScritta(tavolo.scritte().first { it.startsWith("Tocca a ") })
+        // Il pulsante vale anche se, tra quando il dito scende e quando si alza, lo schermo si ridisegna.
+        val area = tavolo.legge(tavolo.scritte().first { it.startsWith("Tocca a ") })!!.area
+        tavolo.giu(0, area.centerX.toFloat(), area.centerY.toFloat())
+        assertNotNull(tavolo.legge("4,80"))
+        tavolo.su(0, area.centerX.toFloat(), area.centerY.toFloat())
         assertNotNull(tavolo.legge("Via!"))
+    }
+
+    @Test
+    fun `i dadi si vedono solo tenendo premuto, e dopo una pausa sono coperti`() {
+        val tavolo = Tavolo(Random(1)).apply { misura(TELEFONO); comincia(Gioco.DADI) }
+        fun coperti() = tavolo.scritte().count { it == "?" }
+        val area = tavolo.legge("Tieni premuto: li vedi solo tu")!!.area
+        assertEquals(5, coperti())
+        tavolo.giu(0, area.centerX.toFloat(), area.centerY.toFloat())
+        assertEquals(0, coperti())
+        tavolo.su(0, area.centerX.toFloat(), area.centerY.toFloat())
+        assertEquals(5, coperti())
+        tavolo.giu(0, area.centerX.toFloat(), area.centerY.toFloat())
+        tavolo.sospendi()
+        tavolo.toccaScritta("Riprendi")
+        assertEquals(5, coperti())
+        // Passando il telefono, i dadi del prossimo non si vedono anche se resta giù un dito.
+        tavolo.giu(0, area.centerX.toFloat(), area.centerY.toFloat())
+        val dichiara = tavolo.legge("Dichiara")!!.area
+        tavolo.tocca(dichiara.centerX.toFloat(), dichiara.centerY.toFloat(), dito = 1)
+        assertTrue(tavolo.scritte().any { it.endsWith("dice almeno") })
+        assertEquals(5, coperti())
     }
 
     @Test

@@ -1611,6 +1611,99 @@ class Bocce(val giocatori: Int, private val ordine: List<Int>, caso: Random) {
     }
 }
 
+/**
+ * Dadi bugiardi: ognuno ha cinque dadi che vede solo lui. A turno si dichiara quanti ce ne sono in
+ * tutto con una faccia, sempre di più, finché qualcuno non ci crede: allora si scoprono e si contano.
+ * Chi aveva ragione prende un punto, l'altro ricomincia. Il primo che arriva al traguardo vince.
+ */
+class DadiBugiardi(val giocatori: Int, primo: Int, private val caso: Random) {
+    /** «Ce ne sono almeno quattro con il tre». */
+    data class Dichiarazione(val quanti: Int, val faccia: Int)
+
+    enum class Fase { DICHIARA, CONTA, ESITO, FINITA }
+
+    var fase = Fase.DICHIARA
+        private set
+
+    /** In tanti ogni mano è più lunga: con meno punti la partita dura uguale. */
+    val traguardo = if (giocatori < 4) 3 else 2
+    val punti = IntArray(giocatori)
+
+    /** I dadi di ognuno, in ordine. */
+    var dadi = lancia()
+        private set
+    val quantiDadi = giocatori * DADI
+    var turno = primo
+        private set
+    var detta: Dichiarazione? = null
+        private set
+
+    /** Chi ha fatto l'ultima dichiarazione. */
+    var haDetto = primo
+        private set
+
+    /** Quanti dadi ci sono davvero con la faccia dichiarata. */
+    val veri get() = dadi.sumOf { mano -> mano.count { it == detta?.faccia } }
+    private val vera get() = veri >= (detta?.quanti ?: 0)
+
+    /** Chi aveva ragione, quando qualcuno non ci crede, e chi aveva torto. */
+    val vince get() = if (vera) haDetto else turno
+    val perde get() = if (vera) turno else haDetto
+
+    private fun lancia() = List(giocatori) { List(DADI) { caso.nextInt(1, 7) }.sorted() }
+
+    /**
+     * Quanti dadi con una faccia bisogna dichiarare almeno: uno in più di prima, o gli stessi se la
+     * faccia è più alta. Niente, se non ci sono abbastanza dadi.
+     */
+    fun minimo(faccia: Int): Int? {
+        val prima = detta ?: return 1
+        return (if (faccia > prima.faccia) prima.quanti else prima.quanti + 1).takeIf { it <= quantiDadi }
+    }
+
+    fun dichiara(quanti: Int, faccia: Int): Boolean {
+        val minimo = minimo(faccia)
+        if (fase != Fase.DICHIARA || minimo == null || quanti !in minimo..quantiDadi) return false
+        detta = Dichiarazione(quanti, faccia)
+        haDetto = turno
+        turno = (turno + 1) % giocatori
+        return true
+    }
+
+    /** Chi è di turno non crede a chi ha appena dichiarato: si scoprono i dadi. */
+    fun dubita(): Boolean {
+        if (fase != Fase.DICHIARA || detta == null) return false
+        fase = Fase.CONTA
+        return true
+    }
+
+    /** I dadi sono contati: chi aveva ragione prende il punto. */
+    fun conclude() {
+        if (fase != Fase.CONTA) return
+        punti[vince]++
+        fase = Fase.ESITO
+    }
+
+    fun avanti() {
+        if (fase != Fase.ESITO) return
+        if (punti.max() == traguardo) {
+            fase = Fase.FINITA
+            return
+        }
+        turno = perde
+        haDetto = turno
+        detta = null
+        dadi = lancia()
+        fase = Fase.DICHIARA
+    }
+
+    val risultati get() = punti.map { it.toFloat() }
+
+    companion object {
+        const val DADI = 5
+    }
+}
+
 /** Quadratini: una linea per volta, e chi chiude un quadrato lo prende e gioca ancora. */
 class Quadratini(val giocatori: Int, primo: Int, val lato: Int = 5) {
     /** Una linea tra due punti vicini, che parte dal punto in [riga] e [colonna]. */

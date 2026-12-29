@@ -9,11 +9,27 @@ fun secondi(tempo: Float): String = secondi((tempo * 100).roundToInt())
 
 fun secondi(centesimi: Int): String = "${centesimi / 100},${(centesimi % 100).toString().padStart(2, '0')}"
 
+/** Dove sono i puntini su ogni faccia di un dado, dal centro. */
+private val PUNTINI = (0..6).map { faccia ->
+    buildList {
+        if (faccia % 2 == 1) add(Punto(0f, 0f))
+        if (faccia > 1) addAll(listOf(Punto(-1f, -1f), Punto(1f, 1f)))
+        if (faccia > 3) addAll(listOf(Punto(1f, -1f), Punto(-1f, 1f)))
+        if (faccia == 6) addAll(listOf(Punto(-1f, 0f), Punto(1f, 0f)))
+    }
+}
+
+/** La faccia di un dado. */
+fun Tela.dado(faccia: Int, cx: Float, cy: Float, lato: Float, fondo: Int, puntini: Int, gradi: Float = 0f) = con(cx, cy, gradi, lato / 100) {
+    rettangolo(-50f, -50f, 100f, 100f, 24f, fondo)
+    for (p in PUNTINI[faccia]) cerchio(p.x * 27, p.y * 27, 9.5f, puntini)
+}
+
 /** I punti di chi gioca: un pallino per ognuno di quelli che servono a vincere, pieno se è già preso. */
-fun Tela.pallini(cx: Float, cy: Float, punti: Int, traguardo: Int, colore: Int) {
+fun Tela.pallini(cx: Float, cy: Float, punti: Int, traguardo: Int, colore: Int, passo: Float = 24f) {
     for (i in 0 until traguardo) {
-        val x = cx + (i - (traguardo - 1) / 2f) * 24
-        if (i < punti) cerchio(x, cy, 8.5f, colore) else anello(x, cy, 7.5f, 2.5f, colore)
+        val x = cx + (i - (traguardo - 1) / 2f) * passo
+        if (i < punti) cerchio(x, cy, passo * 0.355f, colore) else anello(x, cy, passo * 0.31f, passo * 0.105f, colore)
     }
 }
 

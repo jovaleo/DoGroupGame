@@ -5,6 +5,7 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaCinque
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
 import com.jovaleo.dogroupgame.core.giochi.PartitaCoppie
+import com.jovaleo.dogroupgame.core.giochi.PartitaDadi
 import com.jovaleo.dogroupgame.core.giochi.PartitaFune
 import com.jovaleo.dogroupgame.core.giochi.PartitaHockey
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
@@ -98,6 +99,10 @@ enum class Gioco(
     BOCCE(
         "Bocce", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
         "Lancia con il dito. Vince chi va più vicino al pallino.", ::PartitaBocce,
+    ),
+    DADI(
+        "Dadi bugiardi", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
+        "Dichiara sempre di più. Chi non ci crede scopre i dadi.", ::PartitaDadi,
     );
 
     val quanti: String

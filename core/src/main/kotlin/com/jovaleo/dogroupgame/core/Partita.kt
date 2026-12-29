@@ -76,29 +76,44 @@ abstract class PartitaATurno(tavolo: Tavolo, gioco: Gioco) : Partita(tavolo, gio
      * Le scritte [lunghe], come un tempo, vanno sotto al nome.
      */
     protected fun Tela.gettoni(y: Float, tocca: Giocatore?, lunghe: Boolean = false, quanto: (Giocatore) -> String) {
-        val w = (larga - (colonne - 1) * 10) / colonne
-        val chi = Giocatore.entries.take(giocatori)
-        val conNome = colonne == 2
-        val lato = if (conNome) 40f else 34f
-        val dopo = lato + if (conNome) 19 else 14
         // Tutti i numeri sono grandi uguali: quanto basta perché ci stia il più lungo.
-        val corpo = chi.minOf {
-            val nome = if (conNome && !lunghe) larghezza(it.nome, 17f, Carattere.FORTE) + 4 else 0f
-            corpoCheSta(quanto(it), w - dopo - nome - 14, if (conNome && lunghe) 23f else 30f, Carattere.TITOLO)
+        fun spazio(g: Giocatore) = largoGettone - 14 - when {
+            !conNome || lunghe -> accanto
+            else -> accanto + larghezza(g.nome, 17f, Carattere.FORTE) + 4
         }
-        for (g in chi) {
-            val x = sinistra + g.ordinal % colonne * (w + 10)
-            val alto = y + g.ordinal / colonne * 72
-            rettangolo(x, alto, w, 62f, 18f, g.chiaro)
-            if (g == tocca) bordo(x + 1.5f, alto + 1.5f, w - 3, 59f, 17f, 3f, Colori.INCHIOSTRO)
-            pedina(g, x + 11 + lato / 2, alto + 31, lato)
+        val corpo = Giocatore.entries.take(giocatori).minOf { corpoCheSta(quanto(it), spazio(it), if (conNome && lunghe) 23f else 30f, Carattere.TITOLO) }
+        gettoni(y, tocca, nomeSopra = lunghe) { g, x, alto ->
             if (conNome && lunghe) {
-                testo(g.nome, x + dopo, alto + 26, 15f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
-                testo(quanto(g), x + dopo, alto + 50, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.SINISTRA)
+                testo(quanto(g), x, alto + 50, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.SINISTRA)
             } else {
-                if (conNome) testo(g.nome, x + dopo, alto + 37, 17f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
-                testo(quanto(g), x + w - 14, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
+                testo(quanto(g), x - accanto + largoGettone - 14, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
             }
+        }
+    }
+
+    /** I gettoni di tutti con un pallino per ogni punto che serve a vincere, pieno se è già preso. */
+    protected fun Tela.gettoniConPallini(y: Float, tocca: Giocatore?, traguardo: Int, punti: (Giocatore) -> Int) =
+        gettoni(y, tocca, nomeSopra = true) { g, x, alto ->
+            val cx = if (conNome) x + 10 * traguardo - 3 else x + (largoGettone - accanto - 8) / 2
+            pallini(cx, alto + if (conNome) 43 else 31, punti(g), traguardo, Colori.INCHIOSTRO, 20f)
+        }
+
+    private val conNome get() = colonne == 2
+    private val largoGettone get() = (larga - (colonne - 1) * 10) / colonne
+
+    /** Dove comincia quello che sta accanto alla pedina. */
+    private val accanto get() = if (conNome) 59f else 48f
+
+    private fun Tela.gettoni(y: Float, tocca: Giocatore?, nomeSopra: Boolean, dentro: Tela.(g: Giocatore, x: Float, alto: Float) -> Unit) {
+        for (g in Giocatore.entries.take(giocatori)) {
+            val x = sinistra + g.ordinal % colonne * (largoGettone + 10)
+            val alto = y + g.ordinal / colonne * 72
+            val lato = if (conNome) 40f else 34f
+            rettangolo(x, alto, largoGettone, 62f, 18f, g.chiaro)
+            if (g == tocca) bordo(x + 1.5f, alto + 1.5f, largoGettone - 3, 59f, 17f, 3f, Colori.INCHIOSTRO)
+            pedina(g, x + 11 + lato / 2, alto + 31, lato)
+            if (conNome) testo(g.nome, x + accanto, alto + if (nomeSopra) 26 else 37, if (nomeSopra) 15f else 17f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
+            dentro(g, x + accanto, alto)
         }
     }
 }

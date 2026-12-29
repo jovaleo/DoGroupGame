@@ -6,6 +6,7 @@ import com.jovaleo.dogroupgame.core.giochi.CinqueSecondi
 import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
 import com.jovaleo.dogroupgame.core.giochi.Coppie
 import com.jovaleo.dogroupgame.core.giochi.DOMANDE
+import com.jovaleo.dogroupgame.core.giochi.DadiBugiardi
 import com.jovaleo.dogroupgame.core.giochi.Domanda
 import com.jovaleo.dogroupgame.core.giochi.Fune
 import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
@@ -1186,6 +1187,75 @@ class BocceTest {
                 assertTrue(b.x in b.raggio - 0.5f..Bocce.LARGO - b.raggio + 0.5f && b.y in b.raggio - 0.5f..Bocce.LUNGO - b.raggio + 0.5f)
                 for (c in tutte) if (c !== b) assertTrue(hypot(b.x - c.x, b.y - c.y) > b.raggio + c.raggio - 1.5f)
             }
+        }
+    }
+}
+
+class DadiBugiardiTest {
+    @Test
+    fun `ognuno ha cinque dadi, e a ogni mano si tirano di nuovo`() {
+        val gara = DadiBugiardi(4, 0, Random(1))
+        val prima = gara.dadi
+        assertEquals(20, gara.quantiDadi)
+        for (mano in prima) {
+            assertEquals(5, mano.size)
+            assertEquals(mano.sorted(), mano)
+            assertTrue(mano.all { it in 1..6 })
+        }
+        gara.dichiara(20, 6)
+        gara.dubita()
+        gara.conclude()
+        gara.avanti()
+        assertNotEquals(prima, gara.dadi)
+    }
+
+    @Test
+    fun `bisogna dire sempre di più`() {
+        val gara = DadiBugiardi(3, 2, Random(1))
+        assertFalse("il primo non ha niente da non credere", gara.dubita())
+        assertTrue(gara.dichiara(3, 4))
+        assertEquals(0, gara.turno)
+        for ((quanti, faccia) in listOf(3 to 4, 3 to 3, 2 to 6, 16 to 5)) assertFalse("$quanti con il $faccia", gara.dichiara(quanti, faccia))
+        assertEquals(listOf(4, 4, 4, 4, 3, 3), (1..6).map { gara.minimo(it) })
+        assertTrue("gli stessi, con una faccia più alta", gara.dichiara(3, 5))
+        assertTrue("uno in più, con qualunque faccia", gara.dichiara(4, 1))
+        assertEquals(2, gara.turno)
+        gara.dichiara(15, 5)
+        assertEquals(listOf(null, null, null, null, null, 15), (1..6).map { gara.minimo(it) })
+    }
+
+    @Test
+    fun `prende il punto chi aveva ragione, e chi aveva torto ricomincia`() {
+        for (seme in 0..50) for (quanti in 1..6) {
+            val gara = DadiBugiardi(3, 1, Random(seme))
+            val veri = gara.dadi.flatten().count { it == 6 }
+            gara.dichiara(quanti, 6)
+            assertTrue(gara.dubita())
+            assertFalse("con i dadi scoperti non si dichiara più", gara.dichiara(9, 6))
+            assertEquals(veri, gara.veri)
+            assertEquals(0, gara.punti.sum())
+            gara.conclude()
+            // Ha dichiarato 1, non ci crede 2.
+            val vince = if (veri >= quanti) 1 else 2
+            assertEquals(listOf(0, 1, 2).map { if (it == vince) 1 else 0 }, gara.punti.toList())
+            gara.avanti()
+            assertEquals(3 - vince, gara.turno)
+            assertEquals(null, gara.detta)
+        }
+    }
+
+    @Test
+    fun `finisce quando uno arriva al traguardo, e vince da solo`() {
+        for (n in 2..6) {
+            val caso = Random(n)
+            val gara = DadiBugiardi(n, 0, caso)
+            while (gara.fase != DadiBugiardi.Fase.FINITA) {
+                gara.dichiara(1 + caso.nextInt(n), 1 + caso.nextInt(6))
+                if (gara.dubita()) gara.conclude()
+                gara.avanti()
+            }
+            assertEquals(1, gara.risultati.count { it == gara.traguardo.toFloat() })
+            assertEquals(gara.traguardo.toFloat(), gara.risultati.max(), 0f)
         }
     }
 }
