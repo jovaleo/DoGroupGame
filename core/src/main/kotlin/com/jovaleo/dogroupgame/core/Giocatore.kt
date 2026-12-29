@@ -43,6 +43,16 @@ enum class Giocatore(
 
     internal fun faccia(tela: Tela, chiara: Boolean, umore: Umore) {
         val ink = Colori.INCHIOSTRO
+        if (umore == Umore.FURBO) {
+            tela.con(50f, occhi) {
+                tela.forma(MASCHERA, ink)
+                for (x in OCCHI) {
+                    tela.rettangolo(x - 58, -4f, 16f, 13f, 6.5f, Colori.BIANCO)
+                    tela.cerchio(x - 47, 2.5f, 4.5f, ink)
+                }
+            }
+            return
+        }
         when (umore) {
             Umore.FUORI -> for (x in OCCHI) {
                 tela.linea(x - 7, occhi - 7, x + 7, occhi + 7, 6f, ink)
@@ -65,6 +75,7 @@ enum class Giocatore(
             Umore.FELICE -> tela.con(38f, occhi + 13) { tela.forma(RISATA, ink); tela.contorno(RISATA, 4.5f, ink) }
             Umore.ZITTO -> tela.linea(43f, occhi + 17, 57f, occhi + 17, 5f, ink)
             Umore.STUPITO, Umore.FUORI -> tela.rettangolo(44f, occhi + 13, 12f, 13f, 6f, ink)
+            Umore.FURBO -> Unit
         }
     }
 
@@ -73,10 +84,12 @@ enum class Giocatore(
         val ARCO = Tracciato.da("M0 0q7 6 14 0")
         val SORRISO = Tracciato.da("M0 0q8 7 16 0")
         val RISATA = Tracciato.da("M0 0q12 15 24 0z")
+        val MASCHERA = Tracciato.da("M-30-11Q0-5 30-11L35 7Q19 22 7 10Q0 5-7 10Q-19 22-35 7z")
     }
 }
 
-enum class Umore { CALMO, FELICE, BEATO, ZITTO, STUPITO, FUORI }
+/** La faccia che fa un giocatore. Quello [FURBO] ha la maschera. */
+enum class Umore { CALMO, FELICE, BEATO, ZITTO, STUPITO, FUORI, FURBO }
 
 /**
  * Disegna un giocatore largo [lato], centrato in un punto.

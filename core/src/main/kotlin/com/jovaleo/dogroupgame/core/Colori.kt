@@ -5,10 +5,20 @@ object Colori {
     val BIANCO = 0xFFFFFFFF.toInt()
     val GRIGIO = 0xFF5A5570.toInt()
     val VELO = 0xB31B1730.toInt()
+    val CREMA = 0xFFFFE9A6.toInt()
+
+    /** Uno scuro un po' più chiaro dell'inchiostro, per i riquadri che ci stanno sopra. */
+    val NOTTE = 0xFF3F3862.toInt()
+
+    /** Il verde del via: più acceso di quello di Fiore, che altrimenti lo vedrebbe peggio degli altri. */
+    val SEGNALE = 0xFF3DDB6E.toInt()
 
     val BLU = 0xFF2B50E0.toInt()
     val BLU_CHIARO = 0xFFC3D0FF.toInt()
     val BLU_SCURO = 0xFF1D39AD.toInt()
+
+    /** Un blu che si legge anche sull'inchiostro. */
+    val BLU_ACCESO = 0xFF4272FF.toInt()
     val ARANCIO = 0xFFFF7A33.toInt()
     val ARANCIO_CHIARO = 0xFFFFE2D0.toInt()
     val ARANCIO_SCURO = 0xFFD9571A.toInt()
@@ -24,6 +34,10 @@ object Colori {
     val VIOLA = 0xFF8A5BEF.toInt()
     val VIOLA_CHIARO = 0xFFE3D8FF.toInt()
     val VIOLA_SCURO = 0xFF6A3FCB.toInt()
+
+    /** Il campo da bocce. */
+    val SABBIA = 0xFFE9CB8B.toInt()
+    val SABBIA_SCURA = 0xFFCAA354.toInt()
 
     /** Lo stesso colore, più o meno trasparente: [quanto] va da 0 a 1. */
     fun velato(colore: Int, quanto: Float): Int =

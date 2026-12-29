@@ -28,6 +28,9 @@ class Tavolo(
     /** Dove sono adesso le dita sullo schermo. */
     private val dita = mutableMapOf<Int, Punto>()
 
+    /** Le domande e le parole uscite finora. */
+    private val uscite = mutableSetOf<Any>()
+
     val inMovimento get() = schermata.inMovimento
 
     fun misura(nuove: Misure) {
@@ -38,8 +41,25 @@ class Tavolo(
 
     fun disegna(tela: Tela) = schermata.disegna(tela)
 
-    /** Un telefono lento salta qualche immagine: il tempo non deve saltare con lui. */
-    fun avanza(secondi: Float) = schermata.avanza(secondi.coerceIn(0f, 0.05f))
+    /** Quanti secondi sono passati mentre qualcosa si muoveva, tutti quanti: per i giochi che misurano il tempo. */
+    var orologio = 0.0
+        private set
+
+    /** Fin dove è già andata avanti la schermata. */
+    private var visto = 0.0
+
+    /**
+     * Un telefono lento salta qualche immagine: quello che si muove non deve saltare con lui. I secondi
+     * possono anche essere meno di zero, perché un tocco può arrivare dopo un'immagine più recente di
+     * lui: l'orologio torna a quando il dito ha toccato, e quello che si muove aspetta. Se non è passato
+     * niente non si muove niente, e due dita nello stesso istante restano insieme.
+     */
+    fun avanza(secondi: Float) {
+        orologio += secondi
+        if (orologio <= visto) return
+        schermata.avanza((orologio - visto).toFloat().coerceAtMost(0.05f))
+        visto = orologio
+    }
 
     fun giu(dito: Int, x: Float, y: Float) {
         dita[dito] = Punto(x, y)
@@ -93,6 +113,12 @@ class Tavolo(
     }
 
     fun pausa(partita: Partita) = vai(Pausa(this, partita))
+
+    /** Una a caso, tra quelle che non sono ancora uscite: per tutta la serata non se ne ripete nessuna finché ce ne sono. */
+    fun <T : Any> pesca(mazzo: List<T>): T {
+        if (uscite.containsAll(mazzo)) uscite.removeAll(mazzo.toSet())
+        return mazzo.filter { it !in uscite }.random(caso).also { uscite.add(it) }
+    }
 
     fun finita(gioco: Gioco, risultati: List<Float>) {
         val guadagnati = Equita.punti(risultati)

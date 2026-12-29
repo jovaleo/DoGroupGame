@@ -26,4 +26,6 @@ tasks.test {
     inputs.dir("../app/src/main/res/font")
     outputs.dir(layout.buildDirectory.dir("schermate"))
     systemProperty("java.awt.headless", "true")
+    // Le prove che disegnano tutto sono lunghe: le altre intanto vanno avanti.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
 }

@@ -6,7 +6,7 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
+class PartitaQuadratini(tavolo: Tavolo) : PartitaATurno(tavolo, Gioco.QUADRATINI) {
     private val gara = Quadratini(giocatori, primo = tavolo.caso.nextInt(giocatori))
     private var dito = -1
 
@@ -18,17 +18,13 @@ class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
 
     override val inMovimento get() = gara.finita
 
-    private val testata get() = misure.sopra + 150f
-    private val colonne get() = if (giocatori > 4) 3 else 2
-    private val file get() = (giocatori + colonne - 1) / colonne
-    private val larga get() = min(l - 40, 460f)
     private val pulsanteY get() = a - misure.sotto - 84
-    private val gettoniY get() = pulsanteY - 6 - REGOLA - file * 72
+    private val gettoniY get() = pulsanteY - 6 - REGOLA - altiGettoni
 
     /** La distanza tra due punti e il primo punto in alto a sinistra. */
-    private val passo get() = min((l - 90) / gara.lato, (gettoniY - testata - 58) / gara.lato)
+    private val passo get() = min((l - 90) / gara.lato, (gettoniY - fineTestata - 58) / gara.lato)
     private val x0 get() = (l - passo * gara.lato) / 2
-    private val y0 get() = testata + (gettoniY - testata - passo * gara.lato) / 2
+    private val y0 get() = fineTestata + (gettoniY - fineTestata - passo * gara.lato) / 2
 
     override fun avanza(secondi: Float) {
         if (!gara.finita) return
@@ -82,24 +78,16 @@ class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
     override fun disegna(tela: Tela) = with(tela) {
         val g = Giocatore.entries[gara.turno]
         rettangolo(0f, 0f, l, a, 0f, Colori.BIANCO)
-        rettangolo(0f, 0f, l, testata, 0f, g.colore)
-        val x = (l - larga) / 2 + 4
-        val alto = misure.sopra
-        val titolo = if (gara.finita) listOf("Tutto", "chiuso!") else listOf("Tocca a", g.nome)
-        titolo.forEachIndexed { i, riga ->
-            testo(riga, x, alto + 56 + i * 40, 38f, g.scritte, Carattere.TITOLO, Allinea.SINISTRA)
-        }
         val sotto = when {
             gara.finita -> "Contiamo i quadrati"
             chiusi == 1 -> "Quadrato chiuso, ancora tu"
             chiusi == 2 -> "Due in un colpo, ancora tu"
             else -> "Traccia una linea"
         }
-        testo(sotto, x, alto + 126, 17f, g.scritte, Carattere.TESTO, Allinea.SINISTRA)
-        val umore = if (chiusi > 0) Umore.FELICE else Umore.CALMO
-        pedina(g, (l + larga) / 2 - 56, alto + 76, 100f, chiara = true, umore = umore, ombra = true)
+        val titolo = if (gara.finita) listOf("Tutto", "chiuso!") else listOf("Tocca a", g.nome)
+        testata(g, titolo, sotto, if (chiusi > 0) Umore.FELICE else Umore.CALMO)
         griglia(g)
-        Giocatore.entries.take(giocatori).forEach { gettone(it, it == g && !gara.finita) }
+        gettoni(gettoniY, if (gara.finita) null else g) { "${gara.punti(it.ordinal)}" }
         val y = pulsanteY
         scritta("Chi chiude un quadrato gioca ancora", l / 2, y - 8 - REGOLA / 2, 16f, Colori.GRIGIO, Carattere.TESTO)
         rettangolo(l / 2 - larga / 2, y, larga, 60f, 18f, if (annullo) Colori.BLU_CHIARO else Colori.BIANCO)
@@ -123,18 +111,6 @@ class PartitaQuadratini(tavolo: Tavolo) : Partita(tavolo, Gioco.QUADRATINI) {
         val x = x0 + linea.colonna * passo
         val y = y0 + linea.riga * passo
         if (linea.orizzontale) linea(x, y, x + passo, y, spessore, colore) else linea(x, y, x, y + passo, spessore, colore)
-    }
-
-    private fun Tela.gettone(g: Giocatore, tocca: Boolean) {
-        val i = g.ordinal
-        val w = (larga - (colonne - 1) * 10) / colonne
-        val x = (l - larga) / 2 + i % colonne * (w + 10)
-        val y = gettoniY + i / colonne * 72
-        rettangolo(x, y, w, 62f, 18f, g.chiaro)
-        if (tocca) bordo(x + 1.5f, y + 1.5f, w - 3, 59f, 17f, 3f, Colori.INCHIOSTRO)
-        pedina(g, x + 31, y + 31, 40f)
-        if (colonne == 2) testo(g.nome, x + 59, y + 37, 17f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
-        testo("${gara.punti(i)}", x + w - 16, y + 42, 30f, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
     }
 
     private companion object {

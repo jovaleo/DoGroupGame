@@ -28,25 +28,33 @@ abstract class Schermata(protected val tavolo: Tavolo) {
 
 /** Un punto della schermata che si può toccare. */
 class Pulsante(val x: Float, val y: Float, val l: Float, val a: Float, val azione: () -> Unit) {
+    /** Vero mentre ci si tiene sopra il dito. */
+    var premuto = false
+        internal set
+
     fun contiene(px: Float, py: Float) = px >= x && px <= x + l && py >= y && py <= y + a
 }
 
-/** Una schermata con dei pulsanti: valgono quando il dito si alza dov'era sceso. */
-abstract class Menu(tavolo: Tavolo) : Schermata(tavolo) {
-    protected var pulsanti: List<Pulsante> = emptyList()
-    protected var premuto: Pulsante? = null
-        private set
+/** I pulsanti di una schermata: valgono quando il dito si alza dov'era sceso. */
+class Pulsantiera(private val tavolo: Tavolo) {
+    private var premuto: Pulsante? = null
+
+    /** Si possono rifare a ogni disegno: quello premuto resta premuto, se è ancora allo stesso posto. */
+    var pulsanti: List<Pulsante> = emptyList()
+        set(nuovi) {
+            field = nuovi
+            val p = premuto ?: return
+            premuto = nuovi.firstOrNull { it.x == p.x && it.y == p.y && it.l == p.l && it.a == p.a }?.also { it.premuto = true }
+        }
     private var dito = -1
 
-    protected fun premuto(p: Pulsante) = p === premuto
-
-    override fun giu(dito: Int, x: Float, y: Float) {
+    fun giu(dito: Int, x: Float, y: Float) {
         if (premuto != null) return
-        premuto = pulsanti.lastOrNull { it.contiene(x, y) }
+        premuto = pulsanti.lastOrNull { it.contiene(x, y) }?.also { it.premuto = true }
         this.dito = dito
     }
 
-    override fun su(dito: Int, x: Float, y: Float) {
+    fun su(dito: Int, x: Float, y: Float) {
         if (dito != this.dito) return
         val p = premuto
         lasciaStare()
@@ -57,27 +65,38 @@ abstract class Menu(tavolo: Tavolo) : Schermata(tavolo) {
     }
 
     /** Il dito non sta più premendo: per esempio perché scorre l'elenco. */
-    protected fun lasciaStare() {
+    fun lasciaStare() {
+        premuto?.premuto = false
         premuto = null
         dito = -1
     }
+}
+
+/** Una schermata con dei pulsanti. */
+abstract class Menu(tavolo: Tavolo) : Schermata(tavolo) {
+    private val pulsantiera = Pulsantiera(tavolo)
+    protected var pulsanti by pulsantiera::pulsanti
+
+    override fun giu(dito: Int, x: Float, y: Float) = pulsantiera.giu(dito, x, y)
+
+    override fun su(dito: Int, x: Float, y: Float) = pulsantiera.su(dito, x, y)
+
+    protected fun lasciaStare() = pulsantiera.lasciaStare()
 
     override fun staccaDita() = lasciaStare()
+}
 
-    protected fun Tela.bottone(p: Pulsante, testo: String, fondo: Int, scritte: Int, bordo: Int = 0) {
-        val dentro = if (premuto(p)) 3f else 0f
-        rettangolo(p.x + dentro, p.y + dentro, p.l - 2 * dentro, p.a - 2 * dentro, 18f, fondo)
-        if (bordo != 0) bordo(p.x + dentro + 1, p.y + dentro + 1, p.l - 2 * dentro - 2, p.a - 2 * dentro - 2, 17f, 2f, bordo)
-        val corpo = corpoCheSta(testo, p.l - 24, 19f, Carattere.FORTE)
-        scritta(testo, p.x + p.l / 2, p.y + p.a / 2, corpo, scritte)
-    }
+fun Tela.bottone(p: Pulsante, testo: String, fondo: Int, scritte: Int, bordo: Int = 0, corpo: Float = 19f) {
+    val dentro = if (p.premuto) 3f else 0f
+    rettangolo(p.x + dentro, p.y + dentro, p.l - 2 * dentro, p.a - 2 * dentro, 18f, fondo)
+    if (bordo != 0) bordo(p.x + dentro + 1, p.y + dentro + 1, p.l - 2 * dentro - 2, p.a - 2 * dentro - 2, 17f, 2f, bordo)
+    scritta(testo, p.x + p.l / 2, p.y + p.a / 2, corpoCheSta(testo, p.l - 24, corpo, Carattere.FORTE), scritte)
+}
 
-    protected fun Tela.freccia(p: Pulsante) {
-        rettangolo(p.x, p.y, p.l, p.a, 14f, Colori.INCHIOSTRO)
-        con(p.x + p.l / 2 - 10, p.y + p.a / 2 - 10) { contorno(FRECCIA, 3f, Colori.BIANCO) }
-    }
+private val FRECCIA = Tracciato.da("M12.5 3.5L6 10l6.5 6.5")
 
-    private companion object {
-        val FRECCIA = Tracciato.da("M12.5 3.5L6 10l6.5 6.5")
-    }
+/** Il pulsante per tornare indietro. */
+fun Tela.freccia(p: Pulsante) {
+    rettangolo(p.x, p.y, p.l, p.a, 14f, Colori.INCHIOSTRO)
+    con(p.x + p.l / 2 - 10, p.y + p.a / 2 - 10) { contorno(FRECCIA, 3f, Colori.BIANCO) }
 }
