@@ -71,22 +71,34 @@ abstract class PartitaATurno(tavolo: Tavolo, gioco: Gioco) : Partita(tavolo, gio
         pedina(g, sinistra + larga - 56, alto + 76, 100f, chiara = true, umore = umore, ombra = true)
     }
 
-    /** Un gettone per giocatore, con quello che ha fatto finora. Quello di chi [tocca] ha il bordo. */
-    protected fun Tela.gettoni(y: Float, tocca: Giocatore?, quanto: (Giocatore) -> String) {
+    /**
+     * Un gettone per giocatore, con quello che ha fatto finora. Quello di chi [tocca] ha il bordo.
+     * Le scritte [lunghe], come un tempo, vanno sotto al nome.
+     */
+    protected fun Tela.gettoni(y: Float, tocca: Giocatore?, lunghe: Boolean = false, quanto: (Giocatore) -> String) {
         val w = (larga - (colonne - 1) * 10) / colonne
-        for (g in Giocatore.entries.take(giocatori)) {
+        val chi = Giocatore.entries.take(giocatori)
+        val conNome = colonne == 2
+        val lato = if (conNome) 40f else 34f
+        val dopo = lato + if (conNome) 19 else 14
+        // Tutti i numeri sono grandi uguali: quanto basta perché ci stia il più lungo.
+        val corpo = chi.minOf {
+            val nome = if (conNome && !lunghe) larghezza(it.nome, 17f, Carattere.FORTE) + 4 else 0f
+            corpoCheSta(quanto(it), w - dopo - nome - 14, if (conNome && lunghe) 23f else 30f, Carattere.TITOLO)
+        }
+        for (g in chi) {
             val x = sinistra + g.ordinal % colonne * (w + 10)
             val alto = y + g.ordinal / colonne * 72
             rettangolo(x, alto, w, 62f, 18f, g.chiaro)
             if (g == tocca) bordo(x + 1.5f, alto + 1.5f, w - 3, 59f, 17f, 3f, Colori.INCHIOSTRO)
-            pedina(g, x + 31, alto + 31, 40f)
-            var libero = w - 59 - 16
-            if (colonne == 2) {
-                testo(g.nome, x + 59, alto + 37, 17f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
-                libero -= larghezza(g.nome, 17f, Carattere.FORTE) + 4
+            pedina(g, x + 11 + lato / 2, alto + 31, lato)
+            if (conNome && lunghe) {
+                testo(g.nome, x + dopo, alto + 26, 15f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
+                testo(quanto(g), x + dopo, alto + 50, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.SINISTRA)
+            } else {
+                if (conNome) testo(g.nome, x + dopo, alto + 37, 17f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
+                testo(quanto(g), x + w - 14, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
             }
-            val corpo = corpoCheSta(quanto(g), libero, 30f, Carattere.TITOLO)
-            testo(quanto(g), x + w - 16, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
         }
     }
 }

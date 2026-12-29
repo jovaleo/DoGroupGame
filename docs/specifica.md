@@ -79,7 +79,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Gioco | Giocatori | Come si gioca | Stato |
 | --- | --- | --- | --- |
 | Quadratini | 2–6 | Una linea per volta; chi chiude un quadrato lo prende e gioca ancora | Fatto |
-| Cinque secondi | 2–6 | Si ferma il tempo a cinque secondi esatti, contando a mente | Da fare |
+| Cinque secondi | 2–6 | Si fa partire il tempo, si conta a mente e lo si ferma a cinque secondi esatti. Mentre si conta lo schermo non si muove. Due tentativi a testa, e vale il più vicino | Fatto |
 | Ludo | 2–4 | Si tira il dado e si portano a casa le quattro pedine | Da fare, con [bozza](bozze/ludo.png) |
 | Coppie | 2–6 | Si scoprono due carte per volta e si cercano quelle uguali | Da fare |
 | Bocce | 2–6 | Si lancia con il dito; vince chi va più vicino al pallino | Da fare |

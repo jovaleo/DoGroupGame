@@ -10,6 +10,7 @@ import android.view.WindowInsets
 import com.jovaleo.dogroupgame.core.Effetto
 import com.jovaleo.dogroupgame.core.Misure
 import com.jovaleo.dogroupgame.core.Tavolo
+import kotlin.math.max
 import kotlin.math.min
 
 /** Porta al [Tavolo] le dita e il tempo, e gli presta lo schermo per disegnarsi. */
@@ -23,6 +24,8 @@ class TavoloView(contesto: Context) : View(contesto) {
     /** Quanti pixel vale un'unità del tavolo. */
     internal var scala = 1f
         private set
+
+    /** Fino a che momento il tavolo ha contato il tempo, in nanosecondi. Zero se non si muove niente. */
     private var ultimo = 0L
 
     override fun onSizeChanged(l: Int, a: Int, primaL: Int, primaA: Int) = misura(rootWindowInsets)
@@ -42,25 +45,35 @@ class TavoloView(contesto: Context) : View(contesto) {
         invalidate()
     }
 
-    override fun onDraw(canvas: Canvas) {
-        val ora = System.nanoTime()
-        if (ultimo != 0L) tavolo.avanza((ora - ultimo) / 1e9f)
+    /**
+     * Fa qualcosa sul tavolo in un momento preciso: il tempo si conta fino a lì, e poi da lì. Così chi
+     * ferma il tempo con il dito lo ferma quando tocca, e non all'immagine dopo.
+     */
+    private inline fun nelMomento(ora: Long, cosa: () -> Unit) {
+        if (ultimo != 0L && ora > ultimo) tavolo.avanza((ora - ultimo) / 1e9f)
+        cosa()
+        ultimo = if (tavolo.inMovimento) max(ora, ultimo) else 0L
+    }
+
+    override fun onDraw(canvas: Canvas) = nelMomento(System.nanoTime()) {
         canvas.save()
         canvas.scale(scala, scala)
         tela.canvas = canvas
         tavolo.disegna(tela)
         canvas.restore()
-        ultimo = if (tavolo.inMovimento) ora else 0L
         if (tavolo.inMovimento) postInvalidateOnAnimation()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(evento: MotionEvent): Boolean {
-        when (evento.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> dito(evento, evento.actionIndex, tavolo::giu)
-            MotionEvent.ACTION_MOVE -> for (i in 0 until evento.pointerCount) dito(evento, i, tavolo::muovi)
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> dito(evento, evento.actionIndex, tavolo::su)
-            MotionEvent.ACTION_CANCEL -> tavolo.staccaDita()
+        // Il momento del tocco è in millisecondi, sullo stesso orologio delle immagini.
+        nelMomento(evento.eventTime * 1_000_000) {
+            when (evento.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> dito(evento, evento.actionIndex, tavolo::giu)
+                MotionEvent.ACTION_MOVE -> for (i in 0 until evento.pointerCount) dito(evento, i, tavolo::muovi)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> dito(evento, evento.actionIndex, tavolo::su)
+                MotionEvent.ACTION_CANCEL -> tavolo.staccaDita()
+            }
         }
         invalidate()
         return true

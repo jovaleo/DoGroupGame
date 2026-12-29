@@ -1,6 +1,7 @@
 package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
+import com.jovaleo.dogroupgame.core.giochi.PartitaCinque
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
 import com.jovaleo.dogroupgame.core.giochi.PartitaFune
 import com.jovaleo.dogroupgame.core.giochi.PartitaHockey
@@ -79,6 +80,10 @@ enum class Gioco(
     HOCKEY(
         "Hockey", setOf(2, 4), Modo.SCHERMO_DIVISO,
         "Trascina il dito e spingi il disco in porta. Vince chi arriva a 5.", ::PartitaHockey,
+    ),
+    CINQUE(
+        "Cinque secondi", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,
+        "Ferma il tempo a cinque secondi esatti, contando a mente.", ::PartitaCinque,
     ),
     QUADRATINI(
         "Quadratini", setOf(2, 3, 4, 5, 6), Modo.A_TURNO,

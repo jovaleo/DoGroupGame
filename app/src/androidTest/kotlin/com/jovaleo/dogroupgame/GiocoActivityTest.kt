@@ -13,14 +13,17 @@ import com.jovaleo.dogroupgame.core.Pausa
 import com.jovaleo.dogroupgame.core.Posti
 import com.jovaleo.dogroupgame.core.Punto
 import com.jovaleo.dogroupgame.core.Tavolo
+import com.jovaleo.dogroupgame.core.Tela
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaStella
 import com.jovaleo.dogroupgame.core.zone
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.lang.reflect.Proxy
 
 /**
  * Quello che senza Android non si può provare: lo schermo vero, più dita insieme e il tasto indietro.
@@ -77,6 +80,19 @@ class GiocoActivityTest {
     }
 
     @Test
+    fun conUnDitoSiFermaIlTempo() {
+        sulTavolo { prepara(Gioco.CINQUE) }
+        val m = tavolo.misure
+        val cerchio = listOf(Punto(m.l / 2, m.a * 0.43f))
+        val parte = tocca(cerchio)
+        SystemClock.sleep(2300)
+        val ferma = tocca(cerchio)
+        val letto = scritte().firstNotNullOf { Regex("""\d+,\d\d""").matchEntire(it) }.value.replace(',', '.').toFloat()
+        assertEquals("Il tempo va da un tocco all'altro", (ferma - parte) / 1000f, letto, 0.02f)
+        foto("7-cinque")
+    }
+
+    @Test
     fun dallaPrimaSchermataIndietroChiudeLApp() {
         indietro()
         assertTrue(attivita.isFinishing)
@@ -92,8 +108,30 @@ class GiocoActivityTest {
         SystemClock.sleep(800)
     }
 
-    /** Tutte le dita appoggiate in questo momento: Android le manda in un evento solo, e dice quale è cambiata. */
-    private fun tocco(inizio: Long, azione: Int, quale: Int, dita: List<Punto>) {
+    /** Un dito che tocca e si alza subito. Restituisce il momento in cui è sceso, in millisecondi. */
+    private fun tocca(dove: List<Punto>): Long {
+        val inizio = SystemClock.uptimeMillis()
+        val sceso = tocco(inizio, MotionEvent.ACTION_DOWN, 0, dove)
+        tocco(inizio, MotionEvent.ACTION_UP, 0, dove)
+        return sceso
+    }
+
+    /** Quello che si legge adesso sullo schermo: una tela finta segna le scritte senza disegnarle. */
+    private fun scritte(): List<String> {
+        val lette = mutableListOf<String>()
+        val tela = Proxy.newProxyInstance(Tela::class.java.classLoader, arrayOf(Tela::class.java)) { _, metodo, dati ->
+            if (metodo.name == "testo") lette.add(dati[0] as String)
+            if (metodo.name == "larghezza") 10f else null
+        } as Tela
+        strumenti.runOnMainSync { tavolo.disegna(tela) }
+        return lette
+    }
+
+    /**
+     * Tutte le dita appoggiate in questo momento: Android le manda in un evento solo, e dice quale è cambiata.
+     * Restituisce il momento del tocco, in millisecondi.
+     */
+    private fun tocco(inizio: Long, azione: Int, quale: Int, dita: List<Punto>): Long {
         val scala = attivita.vista.scala
         val chi = Array(dita.size) { i ->
             MotionEvent.PointerProperties().apply {
@@ -109,12 +147,14 @@ class GiocoActivityTest {
                 size = 1f
             }
         }
+        val adesso = SystemClock.uptimeMillis()
         val evento = MotionEvent.obtain(
-            inizio, SystemClock.uptimeMillis(), azione or (quale shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+            inizio, adesso, azione or (quale shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
             dita.size, chi, dove, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
         )
         strumenti.sendPointerSync(evento)
         evento.recycle()
+        return adesso
     }
 
     /** Gradle porta le immagini in app/build/outputs/connected_android_test_additional_output. */

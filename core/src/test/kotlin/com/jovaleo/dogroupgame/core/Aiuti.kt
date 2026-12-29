@@ -108,6 +108,13 @@ fun Tavolo.mossaACaso(caso: Random) {
     }
 }
 
+/** Un tocco intero, su una scritta o in un punto qualunque: a turno si gioca così, con i pulsanti. */
+fun Tavolo.toccoACaso(caso: Random) {
+    val scritta = if (caso.nextBoolean()) TelaScritte().also { disegna(it) }.scritte.random(caso).area else null
+    if (scritta != null) tocca(scritta.centerX.toFloat(), scritta.centerY.toFloat()) else tocca(caso.nextFloat() * misure.l, caso.nextFloat() * misure.a)
+    passa(0.1f)
+}
+
 fun Tavolo.finoA(testo: String) {
     repeat(600) { if (legge(testo) == null) avanza(ISTANTE) else return }
     error("Non esce mai «$testo»")

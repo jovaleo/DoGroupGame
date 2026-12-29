@@ -2,6 +2,7 @@ package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.DOMANDE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -282,6 +283,22 @@ class SchermateTest {
     }
 
     @Test
+    fun `il tempo si misura giusto anche se il telefono salta qualche immagine`() {
+        val tavolo = Tavolo(Random(1)).apply { misura(TELEFONO); comincia(Gioco.CINQUE) }
+        tavolo.toccaScritta("Via!")
+        repeat(4) { tavolo.avanza(1.2f) }
+        // Si può fermare toccando ovunque, e un altro tocco subito dopo non fa sparire il risultato.
+        tavolo.tocca(5f, 800f)
+        assertNotNull(tavolo.legge("4,80"))
+        assertNotNull(tavolo.legge("0,20 in anticipo"))
+        repeat(20) { tavolo.tocca(it * 20f, 590f) }
+        assertNotNull(tavolo.legge("4,80"))
+        tavolo.passa(1f)
+        tavolo.toccaScritta(tavolo.scritte().first { it.startsWith("Tocca a ") })
+        assertNotNull(tavolo.legge("Via!"))
+    }
+
+    @Test
     fun `i punti si sommano e ripartono se cambia il numero di giocatori`() {
         val tavolo = Tavolo(Random(7)).apply { misura(TELEFONO) }
         tavolo.finita(Gioco.STELLA, listOf(0.2f, 1f, 0.5f, 0f))
@@ -307,7 +324,7 @@ class DitaACasoTest {
         }
         // Più in basso c'è il pulsante per annullare: a caso si disferebbe più di quanto si fa.
         Gioco.QUADRATINI -> tocca(caso.nextFloat() * misure.l, caso.nextFloat() * (misure.a - misure.sotto - 90))
-        else -> mossaACaso(caso)
+        else -> if (gioco.modo == Modo.A_TURNO) toccoACaso(caso) else mossaACaso(caso)
     }
 
     @Test

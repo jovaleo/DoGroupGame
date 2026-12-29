@@ -130,6 +130,14 @@ fun Tela.copertina(gioco: Gioco) {
             }
             cerchio(78f, 46f, 10f, Colori.INCHIOSTRO)
         }
+        Gioco.CINQUE -> incorniciata(Colori.ARANCIO) {
+            rettangolo(77f, 4f, 14f, 16f, 3f, ink)
+            cerchio(84f, 58f, 42f, ink)
+            cerchio(84f, 58f, 34f, Colori.BIANCO)
+            linea(84f, 58f, 84f, 34f, 6f, ink)
+            linea(84f, 58f, 101f, 68f, 6f, Colori.ARANCIO)
+            cerchio(84f, 58f, 6f, ink)
+        }
         Gioco.QUADRATINI -> incorniciata(Colori.BLU_CHIARO) {
             fun x(c: Int) = 24f + c * 30
             fun y(r: Int) = 22f + r * 30

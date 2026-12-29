@@ -1,6 +1,7 @@
 package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.CalcoloLampo
+import com.jovaleo.dogroupgame.core.giochi.CinqueSecondi
 import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
 import com.jovaleo.dogroupgame.core.giochi.DOMANDE
 import com.jovaleo.dogroupgame.core.giochi.Domanda
@@ -978,6 +979,65 @@ class RacchetteTest {
             gara.y > 286
         }
         assertTrue("$giu su 1000", abs(giu - 500) < 80)
+    }
+}
+
+class CinqueSecondiTest {
+    /** Un tentativo intero, che dura quanto si vuole. */
+    private fun CinqueSecondi.prova(secondi: Double) {
+        assertTrue(tocca(100.0))
+        assertTrue(tocca(100.0 + secondi))
+        avanti()
+    }
+
+    @Test
+    fun `due tentativi a testa, uno per giro, e vale il più vicino`() {
+        val gara = CinqueSecondi(3, primo = 1)
+        val ordine = mutableListOf<Int>()
+        for (secondi in listOf(4.0, 5.2, 6.0, 4.9, 5.3, 8.0)) {
+            ordine += gara.chi
+            gara.prova(secondi)
+        }
+        assertEquals(listOf(1, 2, 0, 1, 2, 0), ordine)
+        assertEquals(CinqueSecondi.Fase.FINITA, gara.fase)
+        assertEquals(listOf(100, -10, 20), gara.migliori.toList())
+        assertEquals(listOf(-100f, -10f, -20f), gara.risultati)
+        assertFalse(gara.tocca(0.0))
+    }
+
+    @Test
+    fun `prima e dopo contano uguale, e lo stesso centesimo è pari`() {
+        val gara = CinqueSecondi(2, primo = 0)
+        gara.prova(4.8)
+        gara.prova(5.2)
+        gara.prova(4.0)
+        gara.prova(4.801)
+        assertEquals(gara.risultati[0], gara.risultati[1], 0f)
+    }
+
+    @Test
+    fun `due tocchi attaccati non fermano il tempo`() {
+        val gara = CinqueSecondi(2, primo = 0)
+        assertTrue(gara.tocca(10.0))
+        assertFalse(gara.tocca(10.2))
+        assertEquals(CinqueSecondi.Fase.CONTA, gara.fase)
+        assertTrue(gara.tocca(14.96))
+        assertEquals(496, gara.centesimi)
+        assertEquals(-4, gara.scarto)
+    }
+
+    @Test
+    fun `chi si dimentica si ferma da solo, e la pausa a metà fa ricominciare`() {
+        val gara = CinqueSecondi(2, primo = 0)
+        gara.tocca(0.0)
+        gara.annulla()
+        assertEquals(CinqueSecondi.Fase.PRONTO, gara.fase)
+        assertEquals(0, gara.chi)
+        gara.tocca(50.0)
+        assertFalse(gara.avanza(50 + CinqueSecondi.MASSIMO - 0.1))
+        assertTrue(gara.avanza(50 + CinqueSecondi.MASSIMO + 3))
+        assertEquals((CinqueSecondi.MASSIMO * 100).toInt(), gara.centesimi)
+        assertEquals(CinqueSecondi.Fase.ESITO, gara.fase)
     }
 }
 

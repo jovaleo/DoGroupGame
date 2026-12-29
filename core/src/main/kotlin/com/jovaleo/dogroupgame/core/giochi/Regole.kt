@@ -11,6 +11,7 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -1324,6 +1325,86 @@ class Hockey(val giocatori: Int, var l: Float, var a: Float, private val caso: R
 
         /** Dopo quanti secondi senza un colpo il disco torna in mezzo. */
         const val PAZIENZA = 6f
+    }
+}
+
+/**
+ * Cinque secondi: chi è di turno fa partire il tempo, conta a mente e lo ferma quando crede che ne
+ * siano passati cinque. Due tentativi a testa, e vale il migliore.
+ */
+class CinqueSecondi(val giocatori: Int, val primo: Int) {
+    enum class Fase { PRONTO, CONTA, ESITO, FINITA }
+
+    var fase = Fase.PRONTO
+        private set
+    private var turno = 0
+    private var partito = 0.0
+
+    /** Il tempo dell'ultimo tentativo, in centesimi: quelli che si leggono sullo schermo. */
+    var centesimi = 0
+        private set
+
+    /** Lo scarto più piccolo di ognuno, in centesimi, prima o dopo i cinque secondi. */
+    val migliori = arrayOfNulls<Int>(giocatori)
+
+    val chi get() = (primo + turno) % giocatori
+    val tentativo get() = turno / giocatori
+    val ultimo get() = turno == giocatori * TENTATIVI - 1
+
+    /** Quanti centesimi prima, o dopo se è positivo, dei cinque secondi. */
+    val scarto get() = centesimi - ESATTI
+
+    /** Chi arriva allo stesso centesimo è alla pari. */
+    val risultati get() = migliori.map { -abs(it ?: Int.MAX_VALUE).toFloat() }
+
+    /** Fa partire o ferma il tempo, che si legge da un orologio qualsiasi in secondi. Vero se è servito. */
+    fun tocca(adesso: Double): Boolean {
+        when (fase) {
+            Fase.PRONTO -> {
+                partito = adesso
+                fase = Fase.CONTA
+            }
+            // Due tocchi attaccati sono uno sbaglio, non un tentativo.
+            Fase.CONTA -> if (adesso - partito < MINIMO) return false else ferma(adesso)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Chi si dimentica di fermare il tempo prima o poi lo trova fermo. Vero se è successo adesso. */
+    fun avanza(adesso: Double): Boolean {
+        if (fase != Fase.CONTA || adesso - partito < MASSIMO) return false
+        ferma(partito + MASSIMO)
+        return true
+    }
+
+    private fun ferma(adesso: Double) {
+        centesimi = ((adesso - partito) * 100).roundToInt()
+        val prima = migliori[chi]
+        if (prima == null || abs(scarto) < abs(prima)) migliori[chi] = scarto
+        fase = Fase.ESITO
+    }
+
+    /** Il tentativo a metà non vale, per esempio perché si è messo in pausa. */
+    fun annulla() {
+        if (fase == Fase.CONTA) fase = Fase.PRONTO
+    }
+
+    fun avanti() {
+        if (fase != Fase.ESITO) return
+        if (ultimo) {
+            fase = Fase.FINITA
+        } else {
+            turno++
+            fase = Fase.PRONTO
+        }
+    }
+
+    companion object {
+        const val TENTATIVI = 2
+        const val ESATTI = 500
+        const val MINIMO = 1.0
+        const val MASSIMO = 15.0
     }
 }
 

@@ -41,8 +41,15 @@ class Tavolo(
 
     fun disegna(tela: Tela) = schermata.disegna(tela)
 
-    /** Un telefono lento salta qualche immagine: il tempo non deve saltare con lui. */
-    fun avanza(secondi: Float) = schermata.avanza(secondi.coerceIn(0f, 0.05f))
+    /** Quanti secondi sono passati mentre qualcosa si muoveva, tutti quanti: per i giochi che misurano il tempo. */
+    var orologio = 0.0
+        private set
+
+    /** Un telefono lento salta qualche immagine: quello che si muove non deve saltare con lui. */
+    fun avanza(secondi: Float) {
+        orologio += secondi.coerceAtLeast(0f)
+        schermata.avanza(secondi.coerceIn(0f, 0.05f))
+    }
 
     fun giu(dito: Int, x: Float, y: Float) {
         dita[dito] = Punto(x, y)
