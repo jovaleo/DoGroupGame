@@ -30,7 +30,7 @@ A fine partita ognuno prende un punto per ogni giocatore che ha battuto; chi ha 
 | Schermata | Che cosa fa |
 | --- | --- |
 | Inizio | Si sceglie in quanti si gioca e lo schermo si divide di conseguenza |
-| Elenco | I giochi, con quanti giocatori vogliono. Quelli non adatti sono sbiaditi |
+| Elenco | I giochi, in due gruppi: «Schermo diviso» e «A turno». Quelli non adatti a quanti siete sono sbiaditi. In fondo c'è «Scegli a caso», per chi non decide |
 | Posti | Solo a schermo diviso: ognuno tiene il dito sulla sua pedina e legge le regole; si parte quando ci sono tutti |
 | Partita | Il gioco. Con il tasto indietro, o se l'app va in secondo piano, si ferma in pausa |
 | Classifica | Chi ha vinto e i punti della serata; da qui rivincita o un altro gioco |

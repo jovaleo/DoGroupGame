@@ -8,8 +8,8 @@ La specifica è in `docs/specifica.md`: posti, equità, stile e i 19 giochi prev
 
 - `core/`: libreria Kotlin senza Android, con tutto il gioco. Regole, schermate e disegni.
   - `Tavolo`: in quanti si gioca, i punti della serata e la schermata aperta. Riceve dita e tempo.
-  - `Schermata`: si disegna su una `Tela`, riceve `giu`, `muovi`, `su` e va avanti con `avanza`. `Menu` ha i pulsanti, `Partita` è un gioco in corso.
-  - `Gioco` (in `Catalogo.kt`): l'elenco dei giochi. `Copertine.kt` ha i disegni dell'elenco.
+  - `Schermata`: si disegna su una `Tela`, riceve `giu`, `muovi`, `su` e va avanti con `avanza`. `Menu` ha i pulsanti, `Partita` è un gioco in corso. `PartitaATurno` ha anche i pulsanti, la fascia con il turno e i gettoni con i punti.
+  - `Gioco` (in `Catalogo.kt`): l'elenco dei giochi. `Copertine.kt` ha i disegni dell'elenco, `Disegni.kt` quelli che servono a più giochi.
   - `Zone.kt` divide lo schermo tra i giocatori, `Equita.kt` gira le immagini comuni e dà i punti.
   - `giochi/Regole.kt`: le regole, senza disegni. `giochi/Partita….kt`: come ogni gioco si vede e si tocca.
 - `app/`: lo strato sottile per Android. `GiocoActivity` è l'unica schermata, `TavoloView` passa dita e tempo al `Tavolo`, `TelaAndroid` disegna sul Canvas. Niente regole qui.

@@ -3,7 +3,7 @@ package com.jovaleo.dogroupgame.core
 import com.jovaleo.dogroupgame.core.giochi.Simbolo
 
 const val COPERTINA_L = 169f
-const val COPERTINA_A = 150f
+const val COPERTINA_A = 104f
 
 val STELLA_A_CINQUE_PUNTE =
     Tracciato.da("M0-92L33.5-46.2 87.5-28.4 54.3 17.7 54.1 74.4 0 57-54.1 74.4-54.3 17.7-87.5-28.4-33.5-46.2z")
@@ -18,54 +18,63 @@ fun Tela.stella(cx: Float, cy: Float, raggio: Float, colore: Int, gradi: Float =
 fun Tela.simbolo(simbolo: Simbolo, cx: Float, cy: Float, lato: Float, colore: Int, gradi: Float = 0f) =
     con(cx, cy, gradi, lato / 48f) { con(-24f, -24f) { forma(simbolo.forma, colore) } }
 
-/** Il disegno di un gioco nell'elenco, in un rettangolo di 169 per 150. */
+/** Copre di bianco quello che esce dagli angoli tondi, perché su una [Tela] non si può ritagliare. */
+private val CORNICE = Tracciato.da(
+    "M-6-6H175V110H-6z M18 0A18 18 0 0 0 0 18V86A18 18 0 0 0 18 104H151A18 18 0 0 0 169 86V18A18 18 0 0 0 151 0z",
+)
+
+private inline fun Tela.incorniciata(fondo: Int, disegno: () -> Unit) {
+    rettangolo(0f, 0f, COPERTINA_L, COPERTINA_A, 0f, fondo)
+    disegno()
+    forma(CORNICE, Colori.BIANCO)
+}
+
+/** Il disegno di un gioco nell'elenco, in un rettangolo di 169 per 104. */
 fun Tela.copertina(gioco: Gioco) {
     val ink = Colori.INCHIOSTRO
-    val fondo = when (gioco) {
-        Gioco.STELLA -> Colori.GIALLO
-        Gioco.SIMBOLO -> Colori.ARANCIO
-        Gioco.RACCHETTE -> Colori.ROSA
-        Gioco.QUADRATINI -> Colori.BLU_CHIARO
-    }
-    rettangolo(0f, 0f, COPERTINA_L, COPERTINA_A, 18f, fondo)
     when (gioco) {
-        Gioco.STELLA -> {
-            for (y in listOf(33f, 75f, 117f)) linea(26f, y, 100f, y, 5f, ink, 12f)
-            pedina(Giocatore.TONDO, 36f, 33f, 36f)
-            pedina(Giocatore.SPIGOLO, 82f, 75f, 36f)
-            pedina(Giocatore.FIORE, 54f, 117f, 36f)
-            stella(131f, 77f, 27f, ink, 8f)
+        Gioco.STELLA -> incorniciata(Colori.GIALLO) {
+            for (y in listOf(24f, 52f, 80f)) linea(34f, y, 95f, y, 5f, ink, 12f)
+            pedina(Giocatore.TONDO, 35f, 23f, 30f)
+            pedina(Giocatore.SPIGOLO, 81f, 51f, 30f)
+            pedina(Giocatore.FIORE, 55f, 80f, 30f)
+            stella(133f, 53f, 30f, ink, 8f)
         }
-        Gioco.SIMBOLO -> {
-            val angoli = listOf(Simbolo.LUNA, Simbolo.CUORE, Simbolo.OMBRELLO, Simbolo.CASA)
-            angoli.forEachIndexed { i, s ->
-                val x = if (i % 2 == 0) 34f else 135f
-                val y = if (i < 2) 33f else 117f
-                rettangolo(x - 22, y - 22, 44f, 44f, 12f, Colori.BIANCO)
-                simbolo(s, x, y, 28f, ink)
-            }
-            cerchio(84.5f, 75f, 38f, ink)
-            cerchio(84.5f, 75f, 32f, Colori.BIANCO)
-            simbolo(Simbolo.OMBRELLO, 84.5f, 75f, 40f, ink, 90f)
+        Gioco.SIMBOLO -> incorniciata(Colori.CREMA) {
+            val sei = listOf(Simbolo.LUNA, Simbolo.CUORE, Simbolo.GOCCIA, Simbolo.FULMINE, Simbolo.OMBRELLO, Simbolo.CASA)
+            cerchio(84f, 78f, 22f, Colori.ARANCIO)
+            sei.forEachIndexed { i, s -> simbolo(s, 34f + i % 3 * 50, if (i < 3) 27f else 78f, 32f, ink) }
         }
-        Gioco.RACCHETTE -> {
-            linea(10f, 75f, 159f, 75f, 4f, Colori.BIANCO, 14f)
-            rettangolo(16f, 16f, 54f, 14f, 7f, Colori.BLU)
-            rettangolo(100f, 16f, 54f, 14f, 7f, Colori.ARANCIO_SCURO)
-            rettangolo(30f, 120f, 54f, 14f, 7f, Colori.GIALLO)
-            rettangolo(104f, 120f, 54f, 14f, 7f, Colori.VERDE_SCURO)
-            linea(58f, 112f, 100f, 60f, 5f, ink, 12f)
-            cerchio(108f, 50f, 12f, Colori.BIANCO)
+        Gioco.RACCHETTE -> incorniciata(Colori.ROSA) {
+            for (i in 0..10) rettangolo(i * 16f, 50f, 8f, 4f, 0f, Colori.BIANCO)
+            rettangolo(16f, 12f, 50f, 13f, 6.5f, Colori.BLU)
+            rettangolo(104f, 12f, 50f, 13f, 6.5f, Colori.ARANCIO_SCURO)
+            rettangolo(34f, 80f, 50f, 13f, 6.5f, Colori.GIALLO)
+            rettangolo(108f, 80f, 50f, 13f, 6.5f, Colori.VERDE_SCURO)
+            linea(58f, 74f, 100f, 43f, 5f, ink, 11f)
+            cerchio(112f, 35f, 11f, Colori.BIANCO)
         }
-        Gioco.QUADRATINI -> {
-            fun x(c: Int) = 20.5f + c * 32
-            fun y(r: Int) = 27f + r * 32
-            rettangolo(x(1), y(0), 32f, 32f, 0f, Colori.GIALLO)
-            rettangolo(x(2), y(1), 32f, 32f, 0f, Colori.ARANCIO)
-            rettangolo(x(1), y(1), 32f, 32f, 0f, Colori.BLU)
-            for ((r, c) in listOf(0 to 1, 1 to 1, 1 to 2, 2 to 1, 2 to 2, 3 to 0)) linea(x(c), y(r), x(c + 1), y(r), 5f, ink)
-            for ((r, c) in listOf(0 to 1, 0 to 2, 1 to 1, 1 to 2, 1 to 3, 2 to 0, 0 to 4)) linea(x(c), y(r), x(c), y(r + 1), 5f, ink)
-            for (r in 0..3) for (c in 0..4) cerchio(x(c), y(r), 5f, ink)
+        Gioco.QUADRATINI -> incorniciata(Colori.BLU_CHIARO) {
+            fun x(c: Int) = 24f + c * 30
+            fun y(r: Int) = 22f + r * 30
+            rettangolo(x(1), y(0), 30f, 30f, 0f, Colori.GIALLO)
+            rettangolo(x(2), y(0), 30f, 30f, 0f, Colori.BLU)
+            rettangolo(x(2), y(1), 30f, 30f, 0f, Colori.ARANCIO)
+            for ((r, c) in listOf(0 to 0, 0 to 1, 0 to 2, 1 to 1, 1 to 2, 1 to 3, 2 to 2)) linea(x(c), y(r), x(c + 1), y(r), 5f, ink)
+            for ((r, c) in listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3, 1 to 1, 1 to 2, 1 to 3)) linea(x(c), y(r), x(c), y(r + 1), 5f, ink)
+            for (r in 0..2) for (c in 0..4) cerchio(x(c), y(r), 5f, ink)
         }
+    }
+}
+
+private val A_CASO = Tracciato.da("M34 33H56C78 33 82 71 104 71H120 M34 71H56C64 71 69 66 74 58 M90 47C94 38 98 33 108 33H120")
+private val PUNTA = Tracciato.da("M0-12L17 0 0 12z")
+
+/** L'ultima scheda dell'elenco: sceglie il telefono. */
+fun Tela.copertinaACaso() = incorniciata(Colori.INCHIOSTRO) {
+    contorno(A_CASO, 8f, Colori.BIANCO)
+    for (y in listOf(33f, 71f)) con(120f, y) {
+        forma(PUNTA, Colori.BIANCO)
+        contorno(PUNTA, 4f, Colori.BIANCO)
     }
 }

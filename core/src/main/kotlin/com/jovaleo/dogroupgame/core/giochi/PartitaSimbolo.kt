@@ -89,10 +89,6 @@ class PartitaSimbolo(tavolo: Tavolo) : Partita(tavolo, Gioco.SIMBOLO) {
         }
         val cx = z.larghezza / 2
         scritta(titolo, cx, griglia.fine + 24, 26f, g.scritte, Carattere.TITOLO)
-        for (i in 0 until TrovaSimbolo.TRAGUARDO) {
-            val x = cx + (i - (TrovaSimbolo.TRAGUARDO - 1) / 2f) * 24
-            if (i < gara.punti[chi]) cerchio(x, griglia.fine + 52, 8.5f, g.scritte)
-            else anello(x, griglia.fine + 52, 7.5f, 2.5f, g.scritte)
-        }
+        pallini(cx, griglia.fine + 52, gara.punti[chi], TrovaSimbolo.TRAGUARDO, g.scritte)
     }
 }

@@ -5,8 +5,11 @@ import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
 import com.jovaleo.dogroupgame.core.giochi.PartitaSimbolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaStella
 
-/** Come si gioca su un telefono solo. */
-enum class Modo { SCHERMO_DIVISO, A_TURNO }
+/** Come si gioca su un telefono solo: sono i due gruppi dell'elenco. */
+enum class Modo(val titolo: String, val sotto: String) {
+    SCHERMO_DIVISO("Schermo diviso", "Tutti insieme, un dito a testa"),
+    A_TURNO("A turno", "Si gioca uno per volta, poi si passa il telefono"),
+}
 
 /**
  * I giochi dell'app. Per aggiungerne uno si scrive la sua [Partita] e si aggiunge qui una voce,

@@ -5,6 +5,7 @@ object Colori {
     val BIANCO = 0xFFFFFFFF.toInt()
     val GRIGIO = 0xFF5A5570.toInt()
     val VELO = 0xB31B1730.toInt()
+    val CREMA = 0xFFFFE9A6.toInt()
 
     val BLU = 0xFF2B50E0.toInt()
     val BLU_CHIARO = 0xFFC3D0FF.toInt()

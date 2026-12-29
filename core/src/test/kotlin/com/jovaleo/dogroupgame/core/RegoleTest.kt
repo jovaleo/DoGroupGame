@@ -14,8 +14,6 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.random.Random
 
-private const val ISTANTE = 1 / 60f
-
 class EquitaTest {
     @Test
     fun `fino a quattro giocatori l'immagine comune è sempre di traverso`() {

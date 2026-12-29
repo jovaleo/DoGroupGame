@@ -1,10 +1,16 @@
 package com.jovaleo.dogroupgame.core
 
+import kotlin.math.max
+import kotlin.math.min
+
 /** Una partita in corso. Quando finisce, consegna i risultati e il tavolo mostra la classifica. */
 abstract class Partita(tavolo: Tavolo, val gioco: Gioco) : Schermata(tavolo) {
     protected val giocatori = tavolo.giocatori
     protected var zone: List<Zona> = zone(giocatori, l, a)
         private set
+
+    /** Quanto stare lontani dai lati corti per la fotocamera: lo stesso di qua e di là, che il campo resti simmetrico. */
+    protected val bordo get() = max(misure.sopra, misure.sotto)
 
     override fun misurata() {
         zone = zone(giocatori, l, a)
@@ -24,5 +30,63 @@ abstract class Partita(tavolo: Tavolo, val gioco: Gioco) : Schermata(tavolo) {
         staccaDita()
         tavolo.pausa(this)
         return true
+    }
+}
+
+/**
+ * Una partita in cui si gioca uno per volta e il telefono passa di mano: in alto una fascia dice
+ * di chi è il turno, e i pulsanti valgono quando il dito si alza dov'era sceso.
+ */
+abstract class PartitaATurno(tavolo: Tavolo, gioco: Gioco) : Partita(tavolo, gioco) {
+    private val pulsantiera = Pulsantiera(tavolo)
+    protected var pulsanti by pulsantiera::pulsanti
+
+    /** La colonna al centro in cui sta tutto, anche sugli schermi più larghi di un telefono. */
+    protected val larga get() = min(l - 40, 460f)
+    protected val sinistra get() = (l - larga) / 2
+
+    /** Dove finisce la fascia in alto. */
+    protected val fineTestata get() = misure.sopra + 150f
+    private val colonne get() = if (giocatori > 4) 3 else 2
+
+    /** Quanto spazio prendono i gettoni di tutti, con quello che ci sta sotto. */
+    protected val altiGettoni get() = (giocatori + colonne - 1) / colonne * 72f
+
+    override fun giu(dito: Int, x: Float, y: Float) = pulsantiera.giu(dito, x, y)
+
+    override fun su(dito: Int, x: Float, y: Float) = pulsantiera.su(dito, x, y)
+
+    override fun staccaDita() = pulsantiera.lasciaStare()
+
+    /** La fascia in alto, con il colore e la pedina di chi gioca. */
+    protected fun Tela.testata(g: Giocatore, titolo: List<String>, sotto: String, umore: Umore = Umore.CALMO) {
+        rettangolo(0f, 0f, l, fineTestata, 0f, g.colore)
+        val x = sinistra + 4
+        val alto = misure.sopra
+        titolo.forEachIndexed { i, riga ->
+            val corpo = corpoCheSta(riga, larga - 118, 38f, Carattere.TITOLO)
+            testo(riga, x, alto + 56 + i * 40, corpo, g.scritte, Carattere.TITOLO, Allinea.SINISTRA)
+        }
+        testo(sotto, x, alto + 126, corpoCheSta(sotto, larga - 118, 17f, Carattere.TESTO), g.scritte, Carattere.TESTO, Allinea.SINISTRA)
+        pedina(g, sinistra + larga - 56, alto + 76, 100f, chiara = true, umore = umore, ombra = true)
+    }
+
+    /** Un gettone per giocatore, con quello che ha fatto finora. Quello di chi [tocca] ha il bordo. */
+    protected fun Tela.gettoni(y: Float, tocca: Giocatore?, quanto: (Giocatore) -> String) {
+        val w = (larga - (colonne - 1) * 10) / colonne
+        for (g in Giocatore.entries.take(giocatori)) {
+            val x = sinistra + g.ordinal % colonne * (w + 10)
+            val alto = y + g.ordinal / colonne * 72
+            rettangolo(x, alto, w, 62f, 18f, g.chiaro)
+            if (g == tocca) bordo(x + 1.5f, alto + 1.5f, w - 3, 59f, 17f, 3f, Colori.INCHIOSTRO)
+            pedina(g, x + 31, alto + 31, 40f)
+            var libero = w - 59 - 16
+            if (colonne == 2) {
+                testo(g.nome, x + 59, alto + 37, 17f, Colori.INCHIOSTRO, Carattere.FORTE, Allinea.SINISTRA)
+                libero -= larghezza(g.nome, 17f, Carattere.FORTE) + 4
+            }
+            val corpo = corpoCheSta(quanto(g), libero, 30f, Carattere.TITOLO)
+            testo(quanto(g), x + w - 16, alto + 31 + corpo * 11 / 30, corpo, Colori.INCHIOSTRO, Carattere.TITOLO, Allinea.DESTRA)
+        }
     }
 }
