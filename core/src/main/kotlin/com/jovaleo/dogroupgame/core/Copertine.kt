@@ -23,6 +23,8 @@ private val ORLO = Tracciato.da("M21 55A63 42.5 0 0 1 147 55A63 42.5 0 0 1 21 55
 
 private val SALTO = Tracciato.da("M22 77Q36 32 80 30Q112 32 122 71")
 
+private val GAGLIARDETTO = Tracciato.da("M56 58H82L69 87z")
+
 /** Copre di bianco quello che esce dagli angoli tondi, perché su una [Tela] non si può ritagliare. */
 private val CORNICE = Tracciato.da(
     "M-6-6H175V110H-6z M18 0A18 18 0 0 0 0 18V86A18 18 0 0 0 18 104H151A18 18 0 0 0 169 86V18A18 18 0 0 0 151 0z",
@@ -64,6 +66,13 @@ fun Tela.copertina(gioco: Gioco) {
             rettangolo(78f, 57f, 22f, 27f, 3f, Colori.ARANCIO)
             rettangolo(134f, 65f, 19f, 19f, 3f, Colori.ARANCIO)
             pedina(Giocatore.QUADRO, 80f, 30f, 44f, gradi = 12f)
+        }
+        Gioco.FUNE -> incorniciata(Colori.ROSA) {
+            for (i in 0..6) rettangolo(82f, i * 16f, 4f, 8f, 2f, Colori.BIANCO)
+            linea(33f, 58f, 136f, 58f, 5.5f, Colori.INCHIOSTRO)
+            forma(GAGLIARDETTO, Colori.ARANCIO_SCURO)
+            pedina(Giocatore.TONDO, 33f, 55f, 50f, gradi = -8f)
+            pedina(Giocatore.SPIGOLO, 136f, 54f, 50f, gradi = 10f)
         }
         Gioco.QUIZ -> incorniciata(Colori.VIOLA_SCURO) {
             for (g in 0..3) cerchio(if (g % 2 == 0) 17f else 152f, if (g < 2) 17f else 87f, 25f, Giocatore.entries[g].colore)

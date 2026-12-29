@@ -739,6 +739,90 @@ class Salta(val giocatori: Int, private val caso: Random) {
     }
 }
 
+/**
+ * Tiro alla fune: ogni tocco tira la fune un pezzetto, e vince il giro chi porta il fiocco oltre
+ * la sua linea. In quattro si gioca due contro due.
+ */
+class Fune(val giocatori: Int) {
+    enum class Evento { VIA, GIRO }
+
+    val punti = IntArray(2)
+
+    /** Dov'è il fiocco: va verso -1 se tira di più chi sta in alto, verso 1 se tira di più chi sta in basso. */
+    var posto = 0f
+        private set
+
+    /** Quanto sono lontane le linee. Dopo un po' si avvicinano, così un giro alla pari finisce. */
+    var linea = 1f
+        private set
+
+    /** La squadra che ha vinto il giro, finché non ne comincia un altro. */
+    var vinto: Int? = null
+        private set
+    private var attesa = ATTESA
+    private var tempo = 0f
+    private val riposo = FloatArray(giocatori)
+
+    val inAttesa get() = attesa > 0 && vinto == null
+    val vincitrice: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
+
+    fun squadra(chi: Int) = squadra(chi, giocatori)
+
+    /** Vero se il tocco vale. Troppi dita insieme valgono come uno. */
+    fun tira(chi: Int): Boolean {
+        if (attesa > 0 || riposo[chi] > 0) return false
+        riposo[chi] = RIPOSO
+        val quanto = PASSO / (giocatori / 2)
+        posto += if (squadra(chi) == 0) -quanto else quanto
+        return true
+    }
+
+    fun avanza(secondi: Float): Evento? {
+        for (i in riposo.indices) riposo[i] = max(0f, riposo[i] - secondi)
+        if (vincitrice != null) return null
+        if (attesa > 0) {
+            attesa -= secondi
+            if (attesa > 0) return null
+            // Finita la festa del giro si torna in mezzo, e si aspetta un altro via.
+            if (vinto == null) return Evento.VIA
+            vinto = null
+            posto = 0f
+            linea = 1f
+            tempo = 0f
+            attesa = ATTESA
+            return null
+        }
+        tempo += secondi
+        linea = (1 - (tempo - PAZIENZA) / STRINGE).coerceIn(PASSO, 1f)
+        // Si guarda dopo aver contato i tocchi di tutti: non conta chi ha toccato per primo.
+        if (abs(posto) < linea - 1e-4f) return null
+        val squadra = if (posto < 0) 0 else 1
+        punti[squadra]++
+        vinto = squadra
+        attesa = FESTA
+        return Evento.GIRO
+    }
+
+    companion object {
+        const val TRAGUARDO = 2
+        const val ATTESA = 1.6f
+        const val FESTA = 1.8f
+
+        /** Quanto tira un tocco: per vincere ne servono quattordici più degli altri. */
+        const val PASSO = 1f / 14
+
+        /** Il tempo più corto tra due tocchi che valgono. */
+        const val RIPOSO = 0.06f
+
+        /** Dopo quanto le linee cominciano ad avvicinarsi, e in quanto arrivano in mezzo. */
+        const val PAZIENZA = 7f
+        const val STRINGE = 8f
+    }
+}
+
+/** Nei giochi a squadre 0 è quella che sta in alto, 1 quella in basso. */
+fun squadra(chi: Int, giocatori: Int) = if (giocatori == 2) chi else chi / 2
+
 /** Racchette: due squadre, una sopra e una sotto, e una pallina che va sempre più forte. */
 class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso: Random) {
     /** Il centro di ogni racchetta, da sinistra. */
@@ -756,8 +840,7 @@ class Racchette(val giocatori: Int, var l: Float, var a: Float, private val caso
     val inAttesa get() = attesa > 0
     val vincitrice: Int? get() = punti.indices.firstOrNull { punti[it] >= TRAGUARDO }
 
-    /** 0 è la squadra che gioca in alto, 1 quella in basso. */
-    fun squadra(chi: Int) = if (giocatori == 2) chi else chi / 2
+    fun squadra(chi: Int) = squadra(chi, giocatori)
 
     /** Quanto è alta, da sopra, la faccia della racchetta che tocca la pallina. */
     fun faccia(squadra: Int) = if (squadra == 0) BORDO + SPESSORE else a - BORDO - SPESSORE

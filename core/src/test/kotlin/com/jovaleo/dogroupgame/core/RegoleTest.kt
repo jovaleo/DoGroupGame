@@ -4,6 +4,7 @@ import com.jovaleo.dogroupgame.core.giochi.CalcoloLampo
 import com.jovaleo.dogroupgame.core.giochi.ColoreGiusto
 import com.jovaleo.dogroupgame.core.giochi.DOMANDE
 import com.jovaleo.dogroupgame.core.giochi.Domanda
+import com.jovaleo.dogroupgame.core.giochi.Fune
 import com.jovaleo.dogroupgame.core.giochi.GaraDiCarte
 import com.jovaleo.dogroupgame.core.giochi.Quadratini
 import com.jovaleo.dogroupgame.core.giochi.Quadratini.Linea
@@ -380,6 +381,84 @@ class SaltaTest {
     }
 
     private fun Salta.passa(secondi: Float) = repeat((secondi / ISTANTE).toInt()) { avanza(ISTANTE) }
+}
+
+class FuneTest {
+    private fun Fune.finoAlVia() {
+        repeat(400) { if (avanza(ISTANTE) == Fune.Evento.VIA) return }
+        error("Il via non arriva")
+    }
+
+    /** Ognuno tocca con la sua frequenza finché il giro non finisce: quanti secondi è durato. */
+    private fun Fune.giro(vararg alSecondo: Float): Float {
+        finoAlVia()
+        val tocchi = FloatArray(giocatori)
+        var secondi = 0f
+        while (true) {
+            for (i in tocchi.indices) {
+                tocchi[i] += alSecondo[i] * ISTANTE
+                if (tocchi[i] >= 1) {
+                    tocchi[i] -= 1f
+                    tira(i)
+                }
+            }
+            secondi += ISTANTE
+            if (avanza(ISTANTE) == Fune.Evento.GIRO) return secondi
+            check(secondi < 60) { "Il giro non finisce" }
+        }
+    }
+
+    @Test
+    fun `prima del via i tocchi non tirano`() {
+        val gara = Fune(2)
+        assertFalse(gara.tira(0))
+        gara.finoAlVia()
+        assertEquals(0f, gara.posto, 0f)
+        assertTrue(gara.tira(0))
+        assertEquals(-Fune.PASSO, gara.posto, 1e-6f)
+        assertFalse("due tocchi nello stesso momento valgono come uno", gara.tira(0))
+    }
+
+    @Test
+    fun `vince chi tocca più in fretta, e servono due giri`() {
+        val gara = Fune(2)
+        gara.giro(9f, 6f)
+        assertEquals(listOf(1, 0), gara.punti.toList())
+        assertEquals(null, gara.vincitrice)
+        gara.giro(5f, 8f)
+        assertEquals(listOf(1, 1), gara.punti.toList())
+        gara.giro(7f, 8f)
+        assertEquals(1, gara.vincitrice)
+        assertEquals(null, gara.avanza(ISTANTE))
+        assertFalse(gara.tira(0))
+    }
+
+    @Test
+    fun `con la stessa frequenza la fune non si sposta, da nessuna parte`() {
+        for (n in listOf(2, 4)) {
+            val gara = Fune(n)
+            gara.finoAlVia()
+            repeat(60 * 10) { i ->
+                if (i % 8 == 0) for (chi in 0 until n) assertTrue(gara.tira(chi))
+                assertEquals(null, gara.avanza(ISTANTE))
+                assertEquals(0f, gara.posto, 1e-5f)
+            }
+        }
+    }
+
+    @Test
+    fun `un giro quasi alla pari finisce lo stesso, perché le linee si avvicinano`() {
+        val durata = Fune(2).giro(7f, 7.2f)
+        assertTrue("$durata", durata > Fune.PAZIENZA && durata < Fune.PAZIENZA + Fune.STRINGE + 1)
+    }
+
+    @Test
+    fun `in quattro conta la squadra intera`() {
+        val gara = Fune(4)
+        // In alto uno velocissimo e uno lento, in basso due nella media, che insieme toccano di più.
+        gara.giro(10f, 3f, 8f, 8f)
+        assertEquals(listOf(0, 1), gara.punti.toList())
+    }
 }
 
 class QuizTest {

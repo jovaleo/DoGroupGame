@@ -2,6 +2,7 @@ package com.jovaleo.dogroupgame.core
 
 import com.jovaleo.dogroupgame.core.giochi.PartitaCalcolo
 import com.jovaleo.dogroupgame.core.giochi.PartitaColore
+import com.jovaleo.dogroupgame.core.giochi.PartitaFune
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuadratini
 import com.jovaleo.dogroupgame.core.giochi.PartitaQuiz
 import com.jovaleo.dogroupgame.core.giochi.PartitaRacchette
@@ -44,6 +45,10 @@ enum class Gioco(
     SALTA(
         "Salta l'ostacolo", setOf(2, 3, 4), Modo.SCHERMO_DIVISO,
         "Tocca per saltare. Hai tre vite: vince l'ultimo in piedi.", ::PartitaSalta,
+    ),
+    FUNE(
+        "Tiro alla fune", setOf(2, 4), Modo.SCHERMO_DIVISO,
+        "Tocca più in fretta che puoi e tira la fune. Vince chi arriva a 2.", ::PartitaFune,
     ),
     QUIZ(
         "Quiz a prenotazione", setOf(2, 3, 4, 5, 6), Modo.SCHERMO_DIVISO,

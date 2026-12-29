@@ -67,7 +67,7 @@ Le regole di quelli da fare sono una proposta: si fissano quando si fa il gioco.
 | Riflessi | 2–6 | Quando lo schermo diventa verde prende il punto il primo che tocca; chi tocca prima è fuori dal turno. Vince chi arriva a 5 | Fatto |
 | Sumo | 2–4 | Un solo pulsante: la freccia gira e al tocco il personaggio si lancia da quella parte. Chi resta da solo sulla pedana, che dopo un po' si stringe, vince il giro; se cadono tutti insieme si rifà. Vince chi arriva a 3 giri | Fatto, dalla [bozza](bozze/sumo.png) |
 | Salta l'ostacolo | 2–4 | Tutti corrono sulla stessa strada, sempre più in fretta, e al tocco saltano. Chi prende tre ostacoli è fuori: vince l'ultimo in piedi | Fatto |
-| Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte | Da fare |
+| Tiro alla fune | 2 o 4 | Chi tocca più in fretta tira la fune dalla sua parte; il giro lo vince chi porta il fiocco oltre la sua linea. Dopo un po' le linee si avvicinano. Vince chi arriva a 2 giri. In quattro si gioca a coppie | Fatto |
 | Quiz a prenotazione | 2–6 | La domanda è in ogni zona; risponde tra tre risposte chi si prenota per primo, e se sbaglia passa agli altri. Mentre uno risponde la domanda non si vede. Vince chi arriva a 5 | Fatto |
 | Calcolo lampo | 2–4 | Lo stesso conto per tutti: tocca per primo il risultato giusto tra i suoi quattro; vince chi arriva a 5 | Fatto |
 | Colore giusto | 2–4 | Una parola come «blu» scritta in un altro colore: si tocca il colore, non la parola; vince chi arriva a 5 | Fatto |
