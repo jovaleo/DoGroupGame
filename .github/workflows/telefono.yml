@@ -1,74 +1,50 @@
-# Apre l'app su due Android simulati, il più vecchio che accetta e il più nuovo: ci gioca con più dita e la
-# fa aggiornare. Serve solo quando cambia la parte Android: i giochi si provano in core, che è molto più veloce.
+# Prova di passaggio: installa la versione pubblicata sugli Android più nuovi, come fa chi la scarica.
 name: Telefono simulato
 
 on:
-  pull_request:
-    paths:
-      - 'app/**'
-      - 'gradle/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/telefono.yml'
-      - '.github/aggiornamento.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: telefono-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  gioca:
+  elenco:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      immagini: ${{ steps.scelta.outputs.immagini }}
+    steps:
+      - id: scelta
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null |
+            grep -oE 'system-images;android-[^ |]*;google_apis_playstore[^ |]*;x86_64' | sort -uV > tutte
+          cat tutte
+          { grep -E 'android-(30|34|36);google_apis_playstore;' tutte; tail -3 tutte; } | sort -uV > scelte
+          echo "immagini=$(jq -Rnc '[inputs]' scelte)" | tee -a "$GITHUB_OUTPUT"
+
+  installa:
+    needs: elenco
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        android: [30, 36]
+        immagine: ${{ fromJSON(needs.elenco.outputs.immagini) }}
     steps:
-      - name: Scarica il codice
-        uses: actions/checkout@v5
-
-      - name: Installa Java 21, la versione che ha anche Claude Code
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'microsoft'
-          java-version: '21'
-          cache: 'gradle'
-
-      - name: Accende l'accelerazione del simulatore
+      - uses: actions/checkout@v5
+      - name: Accende il telefono
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Costruisce tre versioni, da far succedere una all'altra
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager --install platform-tools emulator "${{ matrix.immagine }}" > /dev/null
+          echo no | avdmanager create avd -n prova -k "${{ matrix.immagine }}" -d pixel_6
+          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulatore.txt 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          sleep 15
+          adb shell settings put secure immersive_mode_confirmations confirmed
+      - name: Installa la versione pubblicata
         run: |
-          for numero in 1 999998 999999; do
-            GITHUB_RUN_NUMBER=$numero ./gradlew :app:assembleDebug
-            mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$numero.apk"
-          done
-
-      # La prima riga toglie l'avviso di Android sullo schermo intero, che coprirebbe l'app.
-      - name: Gioca su Android ${{ matrix.android }}
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.android }}
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          script: |
-            adb shell settings put secure immersive_mode_confirmations confirmed
-            ./gradlew :app:connectedDebugAndroidTest
-            python3 .github/aggiornamento.py app/build/outputs/connected_android_test_additional_output/aggiornamento "$RUNNER_TEMP/1.apk" "$RUNNER_TEMP/999998.apk" "$RUNNER_TEMP/999999.apk"
-
-      - name: Conserva le schermate
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: schermate-android-${{ matrix.android }}
-          path: app/build/outputs/connected_android_test_additional_output
-          if-no-files-found: ignore
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet pillow
+          curl -sSfL -o "$RUNNER_TEMP/DoGroupGame-1.0.9.apk" https://github.com/jovaleo/DoGroupGame/releases/download/v1.0.9/DoGroupGame-1.0.9.apk
+          "$RUNNER_TEMP/v/bin/python" .github/installazione.py "$RUNNER_TEMP/DoGroupGame-1.0.9.apk"
