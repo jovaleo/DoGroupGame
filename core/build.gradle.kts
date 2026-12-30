@@ -24,6 +24,8 @@ dependencies {
 tasks.test {
     // Le schermate si disegnano con gli stessi caratteri dell'app, anche dove non c'è uno schermo.
     inputs.dir("../app/src/main/res/font")
+    // Una prova legge con che nome si pubblica l'app, che è quello con cui l'app si aggiorna.
+    inputs.file("../.github/workflows/android.yml")
     outputs.dir(layout.buildDirectory.dir("schermate"))
     systemProperty("java.awt.headless", "true")
     // Le prove che disegnano tutto sono lunghe: le altre intanto vanno avanti.
