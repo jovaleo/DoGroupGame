@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Aggiorna l'app su un Android simulato, come farebbe chi la usa: dal pulsante fino alla versione nuova.
 
-    aggiornamento.py <APK vecchio> <APK nuovo> <cartella delle immagini>
+    aggiornamento.py <cartella delle immagini> <APK installato> <APK nuovo> <APK più nuovo>...
 
-I due APK sono versioni di prova, con la stessa firma. Android deve essere in inglese.
+Sono tutte versioni di prova, con la stessa firma. Android deve essere in inglese.
 """
 import os
 import re
@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 APP = "com.jovaleo.dogroupgame"
 # Le righe che dicono perché un'installazione non va.
 REGISTRO = "dogroupgame|AndroidRuntime|PackageInstaller|PackageManager|INSTALL_FAILED|InstallInstalling|InstallStag|verif"
-vecchio, nuovo, cartella = sys.argv[1:]
+cartella, vecchio, *nuovi = sys.argv[1:]
 immagini = 0
 
 
@@ -98,8 +98,7 @@ def apri():
 
 subprocess.run(["adb", "uninstall", APP], capture_output=True)
 adb("install", vecchio)
-prima = versione()
-print("Installata la", prima)
+print("Installata la", versione())
 
 
 def scarica():
@@ -121,35 +120,42 @@ foto("scaricata-da-github")
 if APP not in in_primo_piano():
     sys.exit(f"::error::Aggiornamento: si offre una versione con un'altra firma ({in_primo_piano()})")
 
-shell(f"am force-stop {APP}")
-with open(nuovo, "rb") as file:
-    adb("shell", f"run-as {APP} sh -c 'cat > files/aggiornamento.apk'", ingresso=file.read())
-apri()
-time.sleep(3)
-foto("pronta")
-tocca_aggiorna()
-aspetta("il pulsante non apre l'installatore", lambda: "packageinstaller" in in_primo_piano())
-foto("installatore")
-# La prima volta Android manda nelle impostazioni, e quando si dà il permesso chiude l'app.
-tocca("Settings")
-tocca("Allow from this source")
-aspetta("il permesso di installare non si accende", lambda: "allow" in shell(f"appops get {APP} REQUEST_INSTALL_PACKAGES"))
-foto("permesso")
-# Certi Android tornano da soli all'installatore, con altri bisogna andare indietro.
-time.sleep(3)
-print("Dopo il permesso:", in_primo_piano())
-if "packageinstaller" not in in_primo_piano():
-    shell("input keyevent BACK")
-aspetta("dalle impostazioni non si torna all'installatore", lambda: "packageinstaller" in in_primo_piano())
-print(shell("dumpsys activity activities | grep -E 'Hist +#|\\* Task' | head -20"))
-foto("conferma")
-tocca("Update", "Install")
-aspetta("la versione non cambia", lambda: versione() != prima, secondi=60)
-print("Ora è installata la", versione())
-aspetta("alla fine non si può riaprire", lambda: any(n.get("text") == "Open" for n in finestra()))
-foto("installata")
-tocca("Open")
-aspetta("la versione nuova non si apre", lambda: APP in in_primo_piano())
-aspetta("il file scaricato resta lì", lambda: "aggiornamento.apk" not in scaricati())
-time.sleep(1)
-foto("aggiornata")
+
+def permesso():
+    """La prima volta Android manda nelle impostazioni, e quando si dà il permesso chiude l'app."""
+    tocca("Settings")
+    tocca("Allow from this source")
+    aspetta("il permesso non si accende", lambda: "allow" in shell(f"appops get {APP} REQUEST_INSTALL_PACKAGES"))
+    foto("permesso")
+    # Certi Android tornano da soli all'installatore, con altri bisogna andare indietro.
+    time.sleep(3)
+    if "packageinstaller" not in in_primo_piano():
+        print("Si torna indietro a mano")
+        shell("input keyevent BACK")
+    aspetta("dalle impostazioni non si torna all'installatore", lambda: "packageinstaller" in in_primo_piano())
+
+
+for volta, nuovo in enumerate(nuovi):
+    prima = versione()
+    shell(f"am force-stop {APP}")
+    with open(nuovo, "rb") as file:
+        adb("shell", f"run-as {APP} sh -c 'cat > files/aggiornamento.apk'", ingresso=file.read())
+    apri()
+    time.sleep(3)
+    foto("pronta")
+    tocca_aggiorna()
+    aspetta("il pulsante non apre l'installatore", lambda: "packageinstaller" in in_primo_piano())
+    foto("installatore")
+    if volta == 0:
+        permesso()
+        foto("conferma")
+    tocca("Update", "Install")
+    aspetta("la versione non cambia", lambda: versione() != prima, secondi=60)
+    print("Ora è installata la", versione())
+    aspetta("alla fine non si può riaprire", lambda: any(n.get("text") == "Open" for n in finestra()))
+    foto("installata")
+    tocca("Open")
+    aspetta("la versione nuova non si apre", lambda: APP in in_primo_piano())
+    aspetta("il file scaricato resta lì", lambda: "aggiornamento.apk" not in scaricati())
+    time.sleep(1)
+    foto("aggiornata")

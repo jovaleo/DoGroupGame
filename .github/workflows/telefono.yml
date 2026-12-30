@@ -45,9 +45,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Costruisce due versioni, una da aggiornare e quella nuova
+      - name: Costruisce tre versioni, da far succedere una all'altra
         run: |
-          for numero in 1 999999; do
+          for numero in 1 999998 999999; do
             GITHUB_RUN_NUMBER=$numero ./gradlew :app:assembleDebug
             mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$numero.apk"
           done
@@ -63,7 +63,7 @@ jobs:
           script: |
             adb shell settings put secure immersive_mode_confirmations confirmed
             ./gradlew :app:connectedDebugAndroidTest
-            python3 .github/aggiornamento.py "$RUNNER_TEMP/1.apk" "$RUNNER_TEMP/999999.apk" app/build/outputs/connected_android_test_additional_output/aggiornamento
+            python3 .github/aggiornamento.py app/build/outputs/connected_android_test_additional_output/aggiornamento "$RUNNER_TEMP/1.apk" "$RUNNER_TEMP/999998.apk" "$RUNNER_TEMP/999999.apk"
 
       - name: Conserva le schermate
         if: always()
