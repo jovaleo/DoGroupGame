@@ -47,26 +47,24 @@ class Aggiornamenti(private val contesto: Context, private val pronta: (Aggiorna
     }
 
     private fun cercaEScarica() {
-        // Quella scaricata l'ultima volta si può installare anche senza rete.
-        val prima = leggi()
-        offri(prima)
-        val ultima = Pubblicate().dopo(questa.versionName.orEmpty())
-        if (ultima == null || ultima == prima?.versionName) return
-        Pubblicate().scarica(ultima, apk)
+        // Quella scaricata l'ultima volta si può installare anche senza rete, e si cambia solo con una più nuova.
+        val scaricata = leggi()
+        offri(scaricata)
+        val nuova = Pubblicate().dopo((scaricata ?: questa).versionName.orEmpty()) ?: return
+        Pubblicate().scarica(nuova, apk)
         offri(leggi())
     }
 
-    /** Che cosa c'è nel file scaricato. Niente, se manca o se è rovinato. */
-    private fun leggi() = pacchetti.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
+    /** La versione scaricata, se viene dopo questa. Se no il file non serve: è quella appena installata, o è rovinato. */
+    private fun leggi(): PackageInfo? {
+        val scaricata = pacchetti.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
+        if (scaricata != null && scaricata.longVersionCode > questa.longVersionCode) return scaricata
+        apk.delete()
+        return null
+    }
 
     private fun offri(nuova: PackageInfo?) {
-        if (nuova == null) return
-        if (nuova.longVersionCode <= questa.longVersionCode) {
-            // È quella appena installata.
-            apk.delete()
-            return
-        }
-        if (nuova.packageName != contesto.packageName || !stessaFirma(nuova)) return
+        if (nuova == null || nuova.packageName != contesto.packageName || !stessaFirma(nuova)) return
         val aggiornamento = Aggiornamento(nuova.versionName.orEmpty(), ::installa)
         Handler(Looper.getMainLooper()).post { pronta(aggiornamento) }
     }

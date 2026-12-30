@@ -13,8 +13,8 @@ import time
 import xml.etree.ElementTree as ET
 
 APP = "com.jovaleo.dogroupgame"
-# Le righe che dicono perché un'installazione non va.
-REGISTRO = "dogroupgame|AndroidRuntime|PackageInstaller|PackageManager|INSTALL_FAILED|InstallInstalling|InstallStag|verif"
+# Le righe che dicono perché un'installazione non va, senza quelle dei comandi di questo script.
+REGISTRO = "grep -iE 'dogroupgame|AndroidRuntime|PackageInstaller|PackageManager' | grep -vE 'artd|[DI]/AndroidRuntime|phemeral|Instant App'"
 cartella, vecchio, *nuovi = sys.argv[1:]
 immagini = 0
 
@@ -49,7 +49,7 @@ def aspetta(che_cosa, prova, secondi=30):
         time.sleep(1)
     foto("fermo-qui")
     print("Sullo schermo:", [n.get("text") for n in finestra() if n.get("text")], in_primo_piano())
-    print(shell(f"logcat -d -v time | grep -iE '{REGISTRO}' | tail -80"))
+    print(shell(f"logcat -d -v time | {REGISTRO} | tail -60"))
     sys.exit(f"::error::Aggiornamento: {che_cosa}")
 
 
