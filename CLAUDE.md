@@ -11,9 +11,9 @@ La specifica è in `docs/specifica.md`: posti, equità, stile e i 19 giochi. Leg
   - `Schermata`: si disegna su una `Tela`, riceve `giu`, `muovi`, `su` e va avanti con `avanza`. `Menu` ha i pulsanti, `Partita` è un gioco in corso. Da `Partita` vengono `PartitaATurno`, con i pulsanti, la fascia di chi gioca e i gettoni con i punti, e `PartitaDiCarte`, per chi tocca prima la carta giusta.
   - `Gioco` (in `Catalogo.kt`): l'elenco dei giochi. `Copertine.kt` ha i disegni dell'elenco, `Disegni.kt` quelli che servono a più giochi.
   - `Zone.kt` divide lo schermo tra i giocatori, `Equita.kt` gira le immagini comuni e dà i punti.
-  - `Aggiornamento.kt` trova su GitHub la versione nuova dell'app e la scarica.
+  - `Aggiornamento.kt` trova su GitHub la versione nuova dell'app.
   - `giochi/Regole.kt`: le regole, senza disegni. `giochi/Partita….kt`: come ogni gioco si vede e si tocca. `giochi/Domande.kt` e `giochi/Parole.kt`: le domande del Quiz e le parole dell'Impostore, da allungare lì.
-- `app/`: lo strato sottile per Android. `GiocoActivity` è l'unica schermata, `TavoloView` passa dita e tempo al `Tavolo`, `TelaAndroid` disegna sul Canvas, `Aggiornamenti` controlla la versione scaricata e la fa installare. Niente regole qui.
+- `app/`: lo strato sottile per Android. `GiocoActivity` è l'unica schermata, `TavoloView` passa dita e tempo al `Tavolo`, `TelaAndroid` disegna sul Canvas, `Aggiornamenti` cerca la versione nuova e la fa scaricare dal browser. Niente regole qui.
 
 Le misure sono in unità: lo schermo è largo almeno 390 e alto almeno 760, e l'app ingrandisce tutto. Può essere più largo che alto, sui tablet.
 
@@ -26,8 +26,8 @@ La chiave di firma sta solo nei segreti di GitHub (`ANDROID_KEYSTORE_BASE64` e `
 - Prove dei giochi: `./gradlew -p core test`. Con `-p core` non serve la parte Android, che la rete dell'ambiente cloud di solito non lascia scaricare: non provare a installare l'SDK Android.
 - Le prove disegnano le schermate in `core/build/schermate/<formato>/<giocatori>-<gioco>-<momento>.png`. Dopo ogni modifica che si vede, guardale: anche con 2, 3, 5 e 6 giocatori e nei formati `corto` e `orizzontale`.
 - Le immagini di `docs/schermate` vengono da `core/build/schermate/leggimi`, rimpicciolite a metà. Se cambia quello che si vede, si rifanno.
-- L'app la costruisce GitHub Actions a ogni pull request (`android.yml`). Se cambia `app/`, `telefono.yml` ci gioca su due Android simulati e la fa aggiornare. Controlla l'esito e, se fallisce, correggi.
-- Al merge su `main` `android.yml` firma l'APK e lo pubblica in una release. Il numero di versione lo assegna il flusso: non cambiarlo a mano. Da lì l'app si aggiorna: se cambiano il nome della release o quello dell'APK, chi l'ha già installata non riceve più niente.
+- L'app la costruisce GitHub Actions a ogni pull request (`android.yml`). Se cambia `app/`, `telefono.yml` ci gioca su due Android simulati e controlla che trovi la versione nuova. Controlla l'esito e, se fallisce, correggi.
+- Al merge su `main` `android.yml` firma l'APK e lo pubblica in una release. Il numero di versione lo assegna il flusso: non cambiarlo a mano. È lì che l'app trova la versione nuova: se cambiano il nome della release o quello dell'APK, chi l'ha già installata non la trova più.
 
 ## Aggiungere un gioco
 
@@ -42,7 +42,8 @@ La chiave di firma sta solo nei segreti di GitHub (`ANDROID_KEYSTORE_BASE64` e `
 
 - Un gioco, o una correzione, per pull request.
 - Prima di tutto l'equità: nessuno deve essere avvantaggiato dal posto. Le regole sono nella specifica.
-- Un solo telefono: niente account, pubblicità o raccolta di dati. I giochi non usano né la rete né permessi: servono solo a scaricare e installare la versione nuova.
+- Un solo telefono: niente account, pubblicità o raccolta di dati. I giochi non usano né la rete né permessi: la rete serve solo a sapere se c'è una versione nuova.
+- Niente permesso di installare app (`REQUEST_INSTALL_PACKAGES`) e niente APK scaricati dall'app: Play Protect la blocca come dannosa, com'è successo con la 1.0.9.
 - Ogni giocatore si riconosce dal colore e dalla forma, mai dal solo colore.
 - Nomi di classi e funzioni in italiano (`PartitaStella`, `corpoCheSta`), testi dell'interfaccia in italiano e corti: si leggono dal tavolo.
 - Personaggi e disegni sono originali. Niente marchi, personaggi, suoni o caratteri di altri senza una licenza libera.

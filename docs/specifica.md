@@ -48,7 +48,9 @@ A fine partita ognuno prende un punto per ogni giocatore che ha battuto; chi ha 
 
 ## Aggiornamenti
 
-Quando si apre, l'app cerca su GitHub l'ultima versione pubblicata. Se è più nuova la scarica mentre si gioca, controlla che sia intera e firmata con la stessa chiave, e la offre nella prima schermata. Si installa solo toccando il pulsante: Android chiede conferma, e la prima volta anche il permesso.
+Quando si apre, l'app cerca su GitHub l'ultima versione pubblicata. Se è più nuova la offre nella prima schermata: toccando il pulsante la scarica il browser, poi si apre il file e Android chiede conferma.
+
+L'app non la scarica e non la installa da sé: per farlo le serve il permesso di installare app, e con quello Play Protect la blocca come dannosa. È successo alla 1.0.9.
 
 Senza rete non cambia niente: si riprova la prossima volta che si apre. Nella richiesta non c'è niente di chi gioca, nemmeno il modello del telefono.
 

@@ -2,7 +2,7 @@
 
 Giochi di gruppo da 2 a 6 persone su un solo telefono Android, appoggiato in mezzo al tavolo. Lo schermo si divide tra i giocatori oppure si gioca una volta per uno.
 
-Per giocare non serve internet. Non ha pubblicità e non raccoglie dati: usa la rete solo per scaricare da GitHub la sua versione nuova.
+Per giocare non serve internet. Non ha pubblicità e non raccoglie dati: usa la rete solo per sapere se su GitHub c'è una sua versione nuova.
 
 <p>
   <img src="docs/schermate/inizio.png" width="24%" alt="La prima schermata, divisa in quattro colori, chiede in quanti si gioca">
@@ -47,7 +47,7 @@ Le regole per intero sono nella [specifica](docs/specifica.md).
 
 Serve Android 11 o più nuovo. Dal telefono apri la pagina [Releases](../../releases), scarica l'ultimo file `.apk` e aprilo.
 
-Poi si aggiorna da sé: quando la apri con internet cerca la versione nuova e la scarica, e nella prima schermata compare «Aggiorna». Toccalo e conferma. La prima volta Android ti chiede di permettere a DoGroupGame di installare app.
+Quando la apri con internet controlla se ce n'è una più nuova, e nella prima schermata compare «Scarica la versione…». Toccalo: la scarica il browser, poi apri il file e conferma.
 
 Se giocando in tre o più il telefono fa uno screenshot o perde le dita, spegni nelle sue impostazioni lo screenshot con tre dita: ce l'hanno diverse marche.
 
