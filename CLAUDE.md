@@ -43,7 +43,7 @@ La chiave di firma sta solo nei segreti di GitHub (`ANDROID_KEYSTORE_BASE64` e `
 - Un gioco, o una correzione, per pull request.
 - Prima di tutto l'equità: nessuno deve essere avvantaggiato dal posto. Le regole sono nella specifica.
 - Un solo telefono: niente account, pubblicità o raccolta di dati. I giochi non usano né la rete né permessi: la rete serve solo a sapere se c'è una versione nuova.
-- Niente permesso di installare app (`REQUEST_INSTALL_PACKAGES`) e niente APK scaricati dall'app: Play Protect la blocca come dannosa, com'è successo con la 1.0.9.
+- Niente permesso di installare app (`REQUEST_INSTALL_PACKAGES`) e niente APK scaricati dall'app: Google non lo ammette per aggiornarsi da soli, e Play Protect può bloccarla come dannosa. La 1.0.9 lo chiedeva, e su un telefono è stata bloccata. Su un Android simulato invece passava: lì il blocco non si vede.
 - Ogni giocatore si riconosce dal colore e dalla forma, mai dal solo colore.
 - Nomi di classi e funzioni in italiano (`PartitaStella`, `corpoCheSta`), testi dell'interfaccia in italiano e corti: si leggono dal tavolo.
 - Personaggi e disegni sono originali. Niente marchi, personaggi, suoni o caratteri di altri senza una licenza libera.

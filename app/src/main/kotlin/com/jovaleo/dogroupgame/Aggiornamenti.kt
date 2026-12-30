@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
 
 /**
  * Cerca su GitHub una versione più nuova dell'app e, quando l'ha [trovata], la fa scaricare dal browser.
- * L'app non la scarica e non la installa da sé: con quel permesso Play Protect la blocca come dannosa.
+ * L'app non la scarica e non la installa da sé: per il permesso che ci vuole Play Protect può bloccarla come dannosa.
  */
 class Aggiornamenti(private val contesto: Context, private val trovata: (Aggiornamento) -> Unit) {
     private var ricerca: Thread? = null
