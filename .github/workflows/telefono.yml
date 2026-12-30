@@ -1,71 +1,73 @@
-# Prova di passaggio: installa le versioni pubblicate e quelle di questo ramo come fa chi le scarica, con Play Protect.
+# Apre l'app su due Android simulati, il più vecchio che accetta e il più nuovo: ci gioca con più dita e guarda
+# se trova la versione nuova. Serve solo quando cambia la parte Android: i giochi si provano in core, che è molto
+# più veloce.
 name: Telefono simulato
 
 on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/telefono.yml'
+      - '.github/aggiornamento.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: telefono-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  costruisci:
+  gioca:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        android: [30, 36]
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v5
+      - name: Scarica il codice
+        uses: actions/checkout@v5
+
+      - name: Installa Java 21, la versione che ha anche Claude Code
+        uses: actions/setup-java@v5
         with:
           distribution: 'microsoft'
           java-version: '21'
           cache: 'gradle'
-      # La stessa chiave usa e getta per tutte e due: cambia solo il codice.
-      - name: Costruisce lo stesso codice con e senza il permesso di installare
-        run: |
-          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/prova.keystore" ANDROID_KEYSTORE_PASSWORD=usaegetta ANDROID_KEYSTORE_ALIAS=prova
-          keytool -genkeypair -keystore "$ANDROID_KEYSTORE_FILE" -storepass usaegetta -alias prova -keyalg RSA -keysize 2048 -validity 9000 -dname "CN=Prova"
-          mkdir -p apk
-          ./gradlew :app:assembleRelease && cp app/build/outputs/apk/release/app-release.apk apk/ramo-senza.apk
-          git checkout -q origin/main -- app core
-          ./gradlew :app:assembleRelease && cp app/build/outputs/apk/release/app-release.apk apk/main-con.apk
-          for v in 1.0.7 1.0.9; do
-            curl -sSfL -o "apk/DoGroupGame-$v.apk" "https://github.com/jovaleo/DoGroupGame/releases/download/v$v/DoGroupGame-$v.apk"
-          done
-          ls -l apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: apk
 
-  installa:
-    needs: costruisci
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        immagine: ['android-34', 'android-36.1', 'android-37.2']
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          name: apk
-          path: apk
-      - name: Accende il telefono
+      - name: Accende l'accelerazione del simulatore
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
-          immagine="system-images;${{ matrix.immagine }};google_apis_playstore;x86_64"
-          yes | sdkmanager --install platform-tools emulator "$immagine" > /dev/null
-          echo no | avdmanager create avd -n prova -k "$immagine" -d pixel_6
-          nohup emulator -avd prova -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulatore.txt 2>&1 &
-          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 emulatore.txt; exit 1; }
-          sleep 10
-          adb shell settings put secure immersive_mode_confirmations confirmed
-      - name: Installa come fa chi scarica
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Costruisce una versione vecchia, che deve accorgersi di quella pubblicata
         run: |
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install --quiet pillow
-          "$RUNNER_TEMP/v/bin/python" .github/installazione.py apk/DoGroupGame-1.0.9.apk apk/ramo-senza.apk apk/main-con.apk apk/DoGroupGame-1.0.7.apk
+          GITHUB_RUN_NUMBER=1 ./gradlew :app:assembleDebug
+          mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/vecchia.apk"
+
+      # La prima riga toglie l'avviso di Android sullo schermo intero, che coprirebbe l'app.
+      - name: Gioca su Android ${{ matrix.android }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.android }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            ./gradlew :app:connectedDebugAndroidTest
+            python3 .github/aggiornamento.py app/build/outputs/connected_android_test_additional_output/aggiornamento "$RUNNER_TEMP/vecchia.apk"
+
+      - name: Conserva le schermate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schermate-android-${{ matrix.android }}
+          path: app/build/outputs/connected_android_test_additional_output
+          if-no-files-found: ignore
