@@ -74,11 +74,14 @@ class Aggiornamenti(private val contesto: Context, private val pronta: (Aggiorna
         pacchetti.hasSigningCertificate(contesto.packageName, it.toByteArray(), PackageManager.CERT_INPUT_RAW_X509)
     }
 
+    /**
+     * L'app si chiude mentre viene sostituita: l'installatore sta per conto suo, così alla fine può riaprirla.
+     * Comincia ogni volta da capo, perché l'ultima può esserci rimasta aperta la pagina del permesso.
+     */
     private fun installa() = contesto.startActivity(
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(Uri.parse("content://${contesto.packageName}.aggiornamento/DoGroupGame.apk"), APK)
-            // L'app si chiude mentre viene sostituita: l'installatore sta per conto suo, così alla fine può riaprirla.
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
     )
 
     private companion object {

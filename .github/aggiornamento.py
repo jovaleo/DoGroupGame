@@ -13,8 +13,8 @@ import time
 import xml.etree.ElementTree as ET
 
 APP = "com.jovaleo.dogroupgame"
-# Le righe che dicono perché un'installazione non va, senza quelle dei comandi di questo script.
-REGISTRO = "grep -iE 'dogroupgame|AndroidRuntime|PackageInstaller|PackageManager' | grep -vE 'artd|[DI]/AndroidRuntime|phemeral|Instant App'"
+# Le righe del sistema che dicono perché un'installazione non va.
+REGISTRO = "grep -E '/(DoGroupGame|PackageManager|ActivityTaskManager|(Package)?Install[A-Za-z]*) *\\(|E/AndroidRuntime' | grep -vE 'phemeral|Instant App'"
 cartella, vecchio, *nuovi = sys.argv[1:]
 immagini = 0
 
