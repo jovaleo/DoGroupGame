@@ -13,6 +13,8 @@ import time
 import xml.etree.ElementTree as ET
 
 APP = "com.jovaleo.dogroupgame"
+# Le righe che dicono perché un'installazione non va.
+REGISTRO = "dogroupgame|AndroidRuntime|PackageInstaller|PackageManager|INSTALL_FAILED|InstallInstalling|InstallStag|verif"
 vecchio, nuovo, cartella = sys.argv[1:]
 immagini = 0
 
@@ -47,7 +49,7 @@ def aspetta(che_cosa, prova, secondi=30):
         time.sleep(1)
     foto("fermo-qui")
     print("Sullo schermo:", [n.get("text") for n in finestra() if n.get("text")], in_primo_piano())
-    print(shell("logcat -d -s DoGroupGame:* AndroidRuntime:E | tail -60"))
+    print(shell(f"logcat -d -v time | grep -iE '{REGISTRO}' | tail -80"))
     sys.exit(f"::error::Aggiornamento: {che_cosa}")
 
 
@@ -133,8 +135,13 @@ tocca("Settings")
 tocca("Allow from this source")
 aspetta("il permesso di installare non si accende", lambda: "allow" in shell(f"appops get {APP} REQUEST_INSTALL_PACKAGES"))
 foto("permesso")
-shell("input keyevent BACK")
+# Certi Android tornano da soli all'installatore, con altri bisogna andare indietro.
+time.sleep(3)
+print("Dopo il permesso:", in_primo_piano())
+if "packageinstaller" not in in_primo_piano():
+    shell("input keyevent BACK")
 aspetta("dalle impostazioni non si torna all'installatore", lambda: "packageinstaller" in in_primo_piano())
+print(shell("dumpsys activity activities | grep -E 'Hist +#|\\* Task' | head -20"))
 foto("conferma")
 tocca("Update", "Install")
 aspetta("la versione non cambia", lambda: versione() != prima, secondi=60)
