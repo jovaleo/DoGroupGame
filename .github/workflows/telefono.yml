@@ -1,5 +1,5 @@
-# Apre l'app su due Android simulati, il più vecchio che accetta e il più nuovo, e ci gioca con più dita.
-# Serve solo quando cambia la parte Android: i giochi si provano in core, che è molto più veloce.
+# Apre l'app su due Android simulati, il più vecchio che accetta e il più nuovo: ci gioca con più dita e la
+# fa aggiornare. Serve solo quando cambia la parte Android: i giochi si provano in core, che è molto più veloce.
 name: Telefono simulato
 
 on:
@@ -10,6 +10,7 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/telefono.yml'
+      - '.github/aggiornamento.py'
   workflow_dispatch:
 
 permissions:
@@ -44,6 +45,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Costruisce due versioni, una da aggiornare e quella nuova
+        run: |
+          for numero in 1 999999; do
+            GITHUB_RUN_NUMBER=$numero ./gradlew :app:assembleDebug
+            mv app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$numero.apk"
+          done
+
       # La prima riga toglie l'avviso di Android sullo schermo intero, che coprirebbe l'app.
       - name: Gioca su Android ${{ matrix.android }}
         uses: reactivecircus/android-emulator-runner@v2
@@ -55,6 +63,7 @@ jobs:
           script: |
             adb shell settings put secure immersive_mode_confirmations confirmed
             ./gradlew :app:connectedDebugAndroidTest
+            python3 .github/aggiornamento.py "$RUNNER_TEMP/1.apk" "$RUNNER_TEMP/999999.apk" app/build/outputs/connected_android_test_additional_output/aggiornamento
 
       - name: Conserva le schermate
         if: always()
