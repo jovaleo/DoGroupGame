@@ -7,6 +7,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import com.jovaleo.dogroupgame.core.Aggiornamento
 import com.jovaleo.dogroupgame.core.Effetto
 import com.jovaleo.dogroupgame.core.Misure
 import com.jovaleo.dogroupgame.core.Tavolo
@@ -81,6 +82,11 @@ class TavoloView(contesto: Context) : View(contesto) {
 
     private inline fun dito(evento: MotionEvent, indice: Int, a: (Int, Float, Float) -> Unit) =
         a(evento.getPointerId(indice), evento.getX(indice) / scala, evento.getY(indice) / scala)
+
+    fun offri(aggiornamento: Aggiornamento) {
+        tavolo.aggiornamento = aggiornamento
+        invalidate()
+    }
 
     fun indietro(): Boolean = tavolo.indietro().also { invalidate() }
 

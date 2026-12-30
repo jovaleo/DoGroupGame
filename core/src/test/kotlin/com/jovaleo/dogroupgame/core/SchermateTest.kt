@@ -20,6 +20,7 @@ class DisegniTest {
         prove.parallelStream().forEach { (formato, n) ->
             fun nuovo() = Tavolo(Random(7), "1.0.1").apply { misura(FORMATI.getValue(formato)); scegliGiocatori(n) }
             nuovo().foto("$formato/$n-inizio")
+            nuovo().apply { aggiornamento = Aggiornamento("1.0.10") {} }.foto("$formato/$n-inizio-nuova")
             nuovo().apply { vai(Elenco(this)) }.foto("$formato/$n-elenco", scorre = true)
             for (gioco in Gioco.entries.filter { n in it.giocatori }) {
                 val nome = gioco.name.lowercase()

@@ -13,17 +13,24 @@ import android.window.OnBackInvokedDispatcher
 class GiocoActivity : Activity() {
     internal lateinit var vista: TavoloView
         private set
+    private lateinit var aggiornamenti: Aggiornamenti
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
         vista = TavoloView(this)
         setContentView(vista)
+        aggiornamenti = Aggiornamenti(applicationContext, vista::offri)
         @Suppress("DEPRECATION") // Da Android 15 è già così; prima bisogna chiederlo.
         window.setDecorFitsSystemWindows(false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { indietro() }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        aggiornamenti.cerca()
     }
 
     /** Con le barre nascoste il gesto indietro ne chiede due: chi gioca vicino al bordo non esce per sbaglio. */
