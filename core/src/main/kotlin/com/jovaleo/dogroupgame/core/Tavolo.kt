@@ -25,7 +25,7 @@ class Tavolo(
     var schermata: Schermata = Inizio(this)
         private set
 
-    /** La versione nuova dell'app, quando ce n'è una pronta da installare. */
+    /** La versione nuova dell'app, quando ce n'è una da scaricare. */
     var aggiornamento: Aggiornamento? = null
 
     /** Dove sono adesso le dita sullo schermo. */

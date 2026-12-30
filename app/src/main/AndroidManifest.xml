@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La rete e il permesso di installare servono solo ad Aggiornamenti: i giochi non li usano. -->
+<!-- La rete serve solo a sapere se c'è una versione nuova: i giochi non la usano. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- I giochi a schermo diviso contano più dita insieme. -->
     <uses-feature
@@ -28,12 +27,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Non lo può aprire nessuno, tranne l'installatore quando glielo passa l'app. -->
-        <provider
-            android:name=".AggiornamentoProvider"
-            android:authorities="${applicationId}.aggiornamento"
-            android:exported="false"
-            android:grantUriPermissions="true" />
     </application>
 </manifest>
