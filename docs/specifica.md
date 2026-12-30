@@ -31,7 +31,7 @@ A fine partita ognuno prende un punto per ogni giocatore che ha battuto; chi ha 
 
 | Schermata | Che cosa fa |
 | --- | --- |
-| Inizio | Si sceglie in quanti si gioca e lo schermo si divide di conseguenza |
+| Inizio | Si sceglie in quanti si gioca e lo schermo si divide di conseguenza. Se c'è una versione nuova si installa da qui |
 | Elenco | I giochi, in due gruppi: «Schermo diviso» e «A turno». Quelli non adatti a quanti siete sono sbiaditi. In fondo c'è «Scegli a caso», per chi non decide |
 | Posti | Solo a schermo diviso: ognuno tiene il dito sulla sua pedina e legge le regole; si parte quando ci sono tutti |
 | Partita | Il gioco. Con il tasto indietro, o se l'app va in secondo piano, si ferma in pausa |
@@ -45,6 +45,12 @@ A fine partita ognuno prende un punto per ogni giocatore che ha battuto; chi ha 
   <img src="schermate/quadratini.png" width="19%" alt="Quadratini">
   <img src="schermate/classifica.png" width="19%" alt="Classifica">
 </p>
+
+## Aggiornamenti
+
+Quando si apre, l'app cerca su GitHub l'ultima versione pubblicata. Se è più nuova la scarica mentre si gioca, controlla che sia intera e firmata con la stessa chiave, e la offre nella prima schermata. Si installa solo toccando il pulsante: Android chiede conferma, e la prima volta anche il permesso.
+
+Senza rete non cambia niente: si riprova la prossima volta che si apre. Nella richiesta non c'è niente di chi gioca, nemmeno il modello del telefono.
 
 ## Stile
 
