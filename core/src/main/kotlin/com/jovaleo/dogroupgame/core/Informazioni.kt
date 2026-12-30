@@ -47,7 +47,7 @@ class Informazioni(tavolo: Tavolo) : Menu(tavolo) {
     private companion object {
         val TESTI = listOf(
             "Giochi di gruppo" to "Da 2 a 6 persone su un telefono solo, senza pubblicità e senza raccogliere dati. Per giocare non serve internet.",
-            "Aggiornamenti" to "Quando c'è rete l'app cerca su GitHub la sua versione nuova e la scarica. Per installarla tocca «Aggiorna» nella prima schermata.",
+            "Aggiornamenti" to "Quando c'è rete l'app cerca su GitHub la sua versione nuova e te la offre nella prima schermata. Toccala: la scarica il browser, poi apri il file.",
             "Per uscire da un gioco" to "Usa il gesto o il tasto indietro del telefono: il gioco va in pausa.",
             "Open source" to "Il codice è libero, con licenza MIT. Si trova su github.com/jovaleo/DoGroupGame, dove si possono proporre giochi e correzioni.",
             "Caratteri" to "DynaPuff e Rubik, con licenza SIL Open Font 1.1.",

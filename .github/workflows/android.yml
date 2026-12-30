@@ -107,8 +107,8 @@ jobs:
           mkdir -p pubblica
           cp app/build/outputs/apk/release/app-release.apk "pubblica/DoGroupGame-1.0.${{ github.run_number }}.apk"
 
-      # L'app si aggiorna da qui e cerca proprio questi nomi, in Aggiornamento.kt: se cambiano, chi l'ha già
-      # installata non riceve più niente.
+      # L'app trova qui la versione nuova e cerca proprio questi nomi, in Aggiornamento.kt: se cambiano, chi l'ha
+      # già installata non la trova più.
       - name: Pubblica la release
         env:
           GH_TOKEN: ${{ github.token }}

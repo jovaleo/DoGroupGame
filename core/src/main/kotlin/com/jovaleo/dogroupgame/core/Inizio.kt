@@ -22,7 +22,7 @@ class Inizio(tavolo: Tavolo) : Menu(tavolo) {
         scelte = List(5) { i -> Pulsante(x + i * (tasto + 8), y + 70, tasto, 60f) { tavolo.scegliGiocatori(i + 2) } }
         avanti = Pulsante(x, y + 146, larga, 64f) { tavolo.vai(Elenco(tavolo)) }
         informazioni = Pulsante(x + larga - 44, y + 14, 44f, 44f) { tavolo.vai(Informazioni(tavolo)) }
-        aggiorna = Pulsante(x, y + 222, larga, 44f) { tavolo.aggiornamento?.installa() }
+        aggiorna = Pulsante(x, y + 222, larga, 44f) { tavolo.aggiornamento?.scarica() }
         pulsanti = scelte + avanti + informazioni
     }
 
@@ -63,7 +63,7 @@ class Inizio(tavolo: Tavolo) : Menu(tavolo) {
             scritta("Basta questo telefono, anche senza internet.", l / 2, alto + 236, 15f, Colori.GRIGIO, Carattere.TESTO)
         } else {
             pulsanti = scelte + avanti + informazioni + aggiorna
-            bottone(aggiorna, "Aggiorna alla versione ${nuova.versione}", Colori.CREMA, Colori.INCHIOSTRO, corpo = 17f)
+            bottone(aggiorna, "Scarica la versione ${nuova.versione}", Colori.CREMA, Colori.INCHIOSTRO, corpo = 17f)
         }
     }
 
