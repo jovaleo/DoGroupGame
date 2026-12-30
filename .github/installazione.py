@@ -57,49 +57,50 @@ def installata():
     return re.findall(r"versionName=(\S+)", adb("shell", f"dumpsys package {APP}"))
 
 
+# Quello che toccherebbe chi vuole installarla. Mai «Install anyway», che scavalca Play Protect.
+PASSI = ("settings", "allow from this source", "continue", "install", "accept", "agree", "scan app", "scan", "got it")
+
+
 def prova(apk):
     nome = apk.rsplit("/", 1)[-1]
     adb("uninstall", APP)
-    adb("shell", "rm -f /sdcard/Download/*.apk; input keyevent HOME")
+    adb("shell", "am force-stop com.google.android.packageinstaller; rm -f /sdcard/Download/*.apk; input keyevent HOME")
     adb("push", apk, f"/sdcard/Download/{nome}")
     adb("logcat", "-c")
     adb("shell", "am start -W -a android.intent.action.VIEW -t vnd.android.document/directory -d content://com.android.externalstorage.documents/document/primary%3ADownload")
     time.sleep(3)
-    prima, toccati, visto = None, set(), []
-    fine = time.time() + 110
-    while time.time() < fine:
+    prima, toccati, esito, cambiata = None, [], "niente per 45 secondi", time.time()
+    while time.time() < cambiata + 45:
         nodi = finestra()
         testi = [n.get("text") for n in nodi if n.get("text")]
         if testi != prima:
-            prima = testi
-            fuoco = " ".join(re.findall(r"mCurrentFocus=\S+ \S+ ([^}]*)", adb("shell", "dumpsys window")))
-            dico(f"{fuoco} | {testi}")
-            visto += testi
+            prima, cambiata = testi, time.time()
+            dico(testi)
             foto(f"{nome}-{len(toccati)}")
         tutto = " ".join(testi).lower()
-        if any(t.lower() == "open" for t in testi) or "not installed" in tutto or "blocked" in tutto or "harmful" in tutto:
+        if "blocked" in tutto or "harmful" in tutto:
+            esito = "BLOCCATA DA PLAY PROTECT"
             break
-        for passo in (nome, "Settings", "Allow from this source", "Install", "INSTALL"):
-            nodo = next((n for n in nodi if n.get("text") == passo), None)
-            if nodo is not None and passo not in toccati:
-                toccati.add(passo)
+        if "open" in [t.lower() for t in testi]:
+            esito = "installata"
+            break
+        if "not installed" in tutto:
+            esito = "non installata"
+            break
+        for passo in (nome.lower(), *PASSI):
+            nodo = next((n for n in nodi if n.get("text", "").lower() == passo), None)
+            if nodo is not None and (passo, testi) not in toccati:
+                toccati.append((passo, testi))
                 dico(f"Tocco «{passo}»")
                 tocca(nodo)
-                if passo == "Allow from this source":
-                    time.sleep(3)
-                    if "packageinstaller" not in adb("shell", "dumpsys window | grep mCurrentFocus"):
-                        adb("shell", "input keyevent BACK")
                 break
         time.sleep(1)
-    dico(f"ESITO {nome}: {installata() or 'NON INSTALLATA'}; ultima finestra: {prima}")
-    print(adb("shell", "logcat -d -v time | grep -iE 'verif|PlayProtect|INSTALL_FAILED|PackageInstaller' | grep -viE 'artd|dex2oat|WindowManagerShell|InputDispatcher|domain.verif|IntentFilterIntentOp' | cut -c1-240 | tail -40"))
+    dico(f"ESITO {nome}: {esito}; versione {installata() or 'nessuna'}")
+    print(adb("shell", "logcat -d -v time | grep -E 'VerifyApps|PlayProtect|INSTALL_FAILED' | cut -c1-260 | tail -30"))
 
 
 dico(adb("shell", "getprop ro.build.fingerprint"))
-for pacchetto in ("com.android.vending", "com.google.android.packageinstaller", "com.google.android.gms", "com.google.android.verifier"):
-    versioni = re.findall(r"versionName=(\S+)", adb("shell", f"dumpsys package {pacchetto}"))
-    dico(f"{pacchetto}: {versioni[:1]}")
-for scelta in ("package_verifier_enable", "package_verifier_user_consent", "verifier_verify_adb_installs"):
-    dico(f"{scelta} = {adb('shell', f'settings get global {scelta}')}")
+# Play Protect acceso, com'è di solito su un telefono vero.
+adb("shell", "settings put global package_verifier_user_consent 1; settings put global package_verifier_enable 1")
 for uno in sys.argv[1:]:
     prova(uno)
